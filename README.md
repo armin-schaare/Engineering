@@ -1,6 +1,6 @@
-# itemis Claude-Plugins: Engineering
+# itemis AI Plugins: Engineering
 
-Claude Code skills for daily development/engineering workflows — source control and code review.
+OpenAI Codex and Claude Code skills for daily development workflows — source control and code review.
 
 - [Installation](#installation)
 - [What It Does](#what-it-does)
@@ -12,11 +12,20 @@ Claude Code skills for daily development/engineering workflows — source contro
 
 For the general installation workflow, see the [commons README](https://gitlab.com/itemis/itemis-ai/claude-plugins/commons/-/blob/main/README.md#plugin-installation).
 
-```shell
-/plugin marketplace add https://gitlab.com/itemis/itemis-ai/claude-plugins/skills-agents-and-project-templates.git
-```
+### OpenAI Codex
 
 ```shell
+codex plugin marketplace add https://gitlab.com/itemis/itemis-ai/claude-plugins/skills-agents-and-project-templates.git
+codex plugin add git@engineering
+codex plugin add review@engineering
+```
+
+Start a new Codex task after installation so the skills are loaded.
+
+### Claude Code
+
+```shell
+/plugin marketplace add https://gitlab.com/itemis/itemis-ai/claude-plugins/skills-agents-and-project-templates.git
 /plugin install git@engineering
 /plugin install review@engineering
 ```

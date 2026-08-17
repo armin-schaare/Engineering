@@ -1,0 +1,24 @@
+{
+  "name": "review",
+  "version": "1.0.8",
+  "description": "Review code changes and prepare GitLab merge request feedback.",
+  "author": {
+    "name": "Armin Schaare",
+    "email": "armin.schaare@itemis.com"
+  },
+  "repository": "https://gitlab.com/itemis/itemis-ai/claude-plugins/skills-agents-and-project-templates",
+  "keywords": ["review", "quality", "gitlab", "merge-request"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Technical Code Review",
+    "shortDescription": "Review code and prepare MR feedback.",
+    "longDescription": "Run technically focused code reviews over branches, commits, or paths and prepare inline GitLab merge request suggestions.",
+    "developerName": "itemis AG",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "defaultPrompt": [
+      "Review the changes on this branch.",
+      "Prepare inline suggestions for this merge request."
+    ]
+  }
+}

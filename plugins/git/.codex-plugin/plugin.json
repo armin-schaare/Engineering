@@ -1,0 +1,21 @@
+{
+  "name": "git",
+  "version": "1.0.2",
+  "description": "Draft conventional commit messages from repository changes.",
+  "author": {
+    "name": "Oksana Kamenetska",
+    "email": "okamenetska@itemis.com"
+  },
+  "repository": "https://gitlab.com/itemis/itemis-ai/claude-plugins/skills-agents-and-project-templates",
+  "keywords": ["git", "commit", "conventional-commits"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Git Commit Messages",
+    "shortDescription": "Draft conventional commit messages.",
+    "longDescription": "Inspect staged or unstaged repository changes and produce a concise conventional commit message.",
+    "developerName": "itemis AG",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read"],
+    "defaultPrompt": ["Draft a conventional commit for my changes."]
+  }
+}
