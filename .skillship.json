@@ -1,0 +1,1033 @@
+{
+  "distros": {
+    "itemis-development": {
+      "files": {
+        ".claude-plugin/marketplace.json": {
+          "ownership": "merged",
+          "sha256": "6c0778abf0dad35d289d96cfac7f8663c90e289a5820e18b20f637c5ccdd29d0"
+        },
+        ".gitlab-ci.yml": {
+          "ownership": "seeded",
+          "sha256": "416f470b3a7c1f919a4870fb5b204767e4e1dc75a2f1065939e827b397aad588"
+        },
+        ".gitlab/ci/static-checks.yml": {
+          "ownership": "owned",
+          "sha256": "2639ae2ebe70d5a039be62708b03da071c8aa674df1384f9633ad04125dd7cb0"
+        },
+        ".pre-commit-config.yaml": {
+          "ownership": "seeded",
+          "seeded-from": "4f2c18ee1e88d45aae3ec799991fbcc8467fca57",
+          "sha256": "627d8bb6be301783f005b59f7d1135aa843d4a95fa23d7a4f6eddd90a1018979"
+        },
+        "plugins/agentic-dev/.claude-plugin/plugin.json": {
+          "ownership": "owned",
+          "sha256": "2c4a89c312e134e353312b1ec3eb32d81a998d0830f9e215d6a0bd05ab067eb2"
+        },
+        "plugins/agentic-dev/CONNECTORS.md": {
+          "ownership": "owned",
+          "sha256": "aea39697a489a9acbfecd15fa35c0daf81dc7daa17b412e124211d1a321fba7f"
+        },
+        "plugins/agentic-dev/README.md": {
+          "ownership": "owned",
+          "sha256": "f1655624cfac6e84130e8b822637136d5af5e1d233e7412e2c9b809a7e9630e7"
+        },
+        "plugins/agentic-dev/skills/agentic-dev-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "069704aea7241111f6103c012ba50a341636ab9b706bf46576e61cc501ea1ace"
+        },
+        "plugins/agentic-dev/skills/cloud-environment-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "2c40c9233b86ac130ccf8ca7ccf1ffec2c51c1c8d390d29451ee46e77d33a41c"
+        },
+        "plugins/agentic-dev/skills/cloud-environment-knowledge/scripts/assemble-setup-script.py": {
+          "ownership": "owned",
+          "sha256": "c74d6b405bb181ac91db35210c5c9829977cf5e9c074d3c1828b462f8fdd0cea"
+        },
+        "plugins/agentic-dev/skills/cloud-environment-knowledge/scripts/verify-personal-setup.sh": {
+          "ownership": "owned",
+          "sha256": "d498e2f75f06938ede8f94460117cb0dde04dac7656302618cbab04d1f4409ea"
+        },
+        "plugins/agentic-dev/skills/cloud-environment-knowledge/scripts/verify-project-setup.sh": {
+          "ownership": "owned",
+          "sha256": "f29e161706a8da3cfbc087065e32e82fbf00277de22ed3b96c28e450dcfd976a"
+        },
+        "plugins/agentic-dev/skills/cloud-environment-knowledge/templates/project/.gitignore": {
+          "ownership": "owned",
+          "sha256": "d64da87502aeb716b9fc2548e56c0819cb0c386f53dfadfb4ef75e75ac25a94c"
+        },
+        "plugins/agentic-dev/skills/cloud-environment-knowledge/templates/project/README.md": {
+          "ownership": "owned",
+          "sha256": "10f53c3b6c9d437731fb812abeb2a9f4781f6108f1ed8c2474f91c882b0fa7b7"
+        },
+        "plugins/agentic-dev/skills/cloud-environment-knowledge/templates/project/setup-project.sh": {
+          "ownership": "owned",
+          "sha256": "e01e21749921534272455c7693ce8ecc414f9bacdcc87347136310b008035c2e"
+        },
+        "plugins/agentic-dev/skills/cloud-environment-knowledge/templates/project/start-services.sh": {
+          "ownership": "owned",
+          "sha256": "a5cf8728174e1adde0d58601020aa27c26d3a045408c55c17fdafc6c2f6324f0"
+        },
+        "plugins/agentic-dev/skills/cloud-environment-knowledge/templates/project/verify.sh": {
+          "ownership": "owned",
+          "sha256": "a2a37c6ba172259cde36a762a9ceb3c09fc6eaebe173b8c6e416554b38e3b300"
+        },
+        "plugins/agentic-dev/skills/cloud-environment-knowledge/templates/setup-personal.sh": {
+          "ownership": "owned",
+          "sha256": "54e1e6aa432807882ab336a487d6a04b3b88cb633af52d2eab55ab81d276edd8"
+        },
+        "plugins/agentic-dev/skills/github-cloud-environment/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "017d923b2e3a2fe2b50664d8f59d27923133632cbcd374783b69ed1345908661"
+        },
+        "plugins/agentic-dev/skills/github-cloud-environment/scripts/verify-github-environment.sh": {
+          "ownership": "owned",
+          "sha256": "0331870faa73b7a208c6d6ef0524051c0a8c2624316a015e0c10c01cfa899a9c"
+        },
+        "plugins/agentic-dev/skills/gitlab-cloud-environment/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "92ea5a7ff825a31041df83add420f1797eab240939011943645e3cb4af06ae0c"
+        },
+        "plugins/agentic-dev/skills/gitlab-cloud-environment/scripts/verify-gitlab-environment.sh": {
+          "ownership": "owned",
+          "sha256": "40b32ee97278df6dd3fa96621b079e81933ba8ebf5f7b37a4e04257b0343fd27"
+        },
+        "plugins/agentic-dev/skills/gitlab-cloud-environment/templates/setup-forge.sh": {
+          "ownership": "owned",
+          "sha256": "35cc322279a6a5022a5555776d8e0798e2e39f0c30d211321450a03c421db7e7"
+        },
+        "plugins/agentic-dev/skills/maintainer-closeout/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "f381d8406e3ee916ba3a0a3552f3e294a47fa7ca907743387e89a7866575dbfe"
+        },
+        "plugins/agentic-dev/skills/maintainer-dispatch/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "eed6dd429bb6d1dd9b129f91f320b419392d82a9f2c9d68a6f00e8d5e0aa0795"
+        },
+        "plugins/agentic-dev/skills/maintainer-dispatch/scripts/check-worker-report.ps1": {
+          "ownership": "owned",
+          "sha256": "3e36de6dac6724f53bb7d423fe614b59cfd1eddd72fd1001075d4fb9cd2e73e3"
+        },
+        "plugins/agentic-dev/skills/maintainer-dispatch/scripts/guard-worker-commands.ps1": {
+          "ownership": "owned",
+          "sha256": "9cb29ec029d1941bd5c383afc457d7719b48932896837e320dd707b923f3d677"
+        },
+        "plugins/agentic-dev/skills/maintainer-dispatch/scripts/new-worker-worktree.ps1": {
+          "ownership": "owned",
+          "sha256": "b49b4ac3850b616275cafa9c5b98bfe9c685c033eb738bcb7c79dca94d021ba1"
+        },
+        "plugins/agentic-dev/skills/maintainer-dispatch/scripts/preflight.ps1": {
+          "ownership": "owned",
+          "sha256": "a81e1fdab0bc10b56e4f5720af51c73b8c52734de233fd0791f6ad6e3eb3379c"
+        },
+        "plugins/agentic-dev/skills/maintainer-dispatch/templates/brief.md": {
+          "ownership": "owned",
+          "sha256": "80bd9dbebbcfb4d1a7bf99d106addf70e4cc447f44c96f8869048c774f4a5b8b"
+        },
+        "plugins/agentic-dev/skills/maintainer-dispatch/templates/hooks.json": {
+          "ownership": "owned",
+          "sha256": "07b935f1b3936404e8fa20ce51cc24e98e712103996c6cff5217e15e6000dc2e"
+        },
+        "plugins/agentic-dev/skills/maintainer-dispatch/templates/report.md": {
+          "ownership": "owned",
+          "sha256": "e7b04e4d8099771dc521ec31ca9ac3505531b4a64aa3f3996a7cac189c2dc34b"
+        },
+        "plugins/agentic-dev/skills/maintainer-dispatch/tests/test_guard.py": {
+          "ownership": "owned",
+          "sha256": "c542fd1eb8070fe8f94ee176c58b63597782d9239e976c4f11e7479280fb6003"
+        },
+        "plugins/agentic-dev/skills/maintainer-dispatch/tests/test_report.py": {
+          "ownership": "owned",
+          "sha256": "6747f16709e4bf923ec17a9174ef37ba875e1684c083718b80b80324f3aa0cc3"
+        },
+        "plugins/agentic-dev/skills/maintainer-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "7994346a6acfc2c7f2a326b3a28db27945edee0e537c8d6b821f6eebbd2e07fd"
+        },
+        "plugins/agentic-dev/skills/maintainer-knowledge/references/calibrations/README.md": {
+          "ownership": "owned",
+          "sha256": "41eb1418245e87a1e0b5063d1d24da28f9e0006c143ac7e4b28ca2cc5d00df2b"
+        },
+        "plugins/agentic-dev/skills/maintainer-knowledge/references/calibrations/default-2026-08-30-rust-service-minor.md": {
+          "ownership": "owned",
+          "sha256": "824b06d2e0e55467c9b044e5283953aa01a0323993011eeb64ee83321baf4a68"
+        },
+        "plugins/agentic-dev/skills/maintainer-knowledge/references/profiles/default.md": {
+          "ownership": "owned",
+          "sha256": "203a5aa63434fc8928f564dc26ae2931a66eed619584ad90bea77fefcfae8a2a"
+        },
+        "plugins/agentic-dev/skills/maintainer-knowledge/references/trackers/github.md": {
+          "ownership": "owned",
+          "sha256": "bfad5090ce0f88e642ecd4e79da6e4bc4cd117f8d5247435d0117de7b5778f64"
+        },
+        "plugins/agentic-dev/skills/maintainer-knowledge/references/trackers/gitlab.md": {
+          "ownership": "owned",
+          "sha256": "d6fb700bb52febc69174fa856f40311a2836c9c4eb5f2295c20109c3bbeb98c0"
+        },
+        "plugins/agentic-dev/skills/maintainer-knowledge/references/trackers/index.md": {
+          "ownership": "owned",
+          "sha256": "6a25366b8fc1b411795e2128cf170a43631295f1a9d7c4166bab93ae4fc4aab0"
+        },
+        "plugins/agentic-dev/skills/maintainer-profile-derivation/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "e688bb80ae110426c3755d1c7bdf3a4de7f1f007c0ff9710025bde5b99a285b4"
+        },
+        "plugins/agentic-dev/skills/maintainer-profile-derivation/references/mining-rubric.md": {
+          "ownership": "owned",
+          "sha256": "d9a5e4acd049118ae645a80f7b81a5baeea22b34466a02d50e7cb5fa47e76997"
+        },
+        "plugins/agentic-dev/skills/maintainer-profile-derivation/references/question-catalog.md": {
+          "ownership": "owned",
+          "sha256": "e97ffa15c1de5c787ef6a464992bb9b9de536cce4ffa6060458c0f81fe9f3bef"
+        },
+        "plugins/agentic-dev/skills/maintainer-profile-derivation/scripts/extract-user-messages.py": {
+          "ownership": "owned",
+          "sha256": "932a7f7561f5689747b926eb015027d4cea0f67b1885c31f80e5defdcf316ae4"
+        },
+        "plugins/agentic-dev/skills/maintainer-sync/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "f52a2303187101f8357e5c3040b0259e33043350109199112928729ed64de7fc"
+        },
+        "plugins/agentic-dev/skills/maintainer-triage/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "5634a2f99bf3e475cc7006fc5b5d30d55a3bd9b53eccf3c94dac6fac51d1d5d5"
+        },
+        "plugins/agentic-dev/skills/renovate-merge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "a0defef65c4c271e696349ad48e962ab0f606cc748e4fbd9531ccea56aa1717a"
+        },
+        "plugins/agentic-dev/skills/renovate-merge/references/forges/github.md": {
+          "ownership": "owned",
+          "sha256": "115e49f2936c4d8fe1e4dbe4e9c0113f7cf661ad3a217c12721d180de98f90cb"
+        },
+        "plugins/agentic-dev/skills/renovate-merge/references/forges/gitlab.md": {
+          "ownership": "owned",
+          "sha256": "40be200d07d040e21f2eddaa9e0942deb9c9479871d7cd256fc890f811df7497"
+        },
+        "plugins/agentic-dev/skills/renovate-merge/references/forges/index.md": {
+          "ownership": "owned",
+          "sha256": "1e525083616b7ff04be96990d9f715d6f54a1b6ade2231388b71f379cffad7fd"
+        },
+        "plugins/agentic-dev/skills/renovate-merge/references/sweep-file.md": {
+          "ownership": "owned",
+          "sha256": "c7d574719813f6416cdd80d0171097fceb53d3d3ac06318f2ae15adf9790beb0"
+        },
+        "plugins/agentic-dev/skills/workflow-audit/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "a016897c737de024764055f9ea1e37f2810313504e00de95cd19224a6a42f01d"
+        },
+        "plugins/aws-deploy/.claude-plugin/plugin.json": {
+          "ownership": "owned",
+          "sha256": "d65a9c68b7fc168fd1ce02eb49cd7e0b76fa032d03914a07de438eefd8babb45"
+        },
+        "plugins/aws-deploy/README.md": {
+          "ownership": "owned",
+          "sha256": "5c493a9c6e56abaa25c2ffbc47ab434dc5de5ec3b042c664220e02be29ead826"
+        },
+        "plugins/aws-deploy/skills/eks-cdk-workload-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "0fe30b7689538a27b5dba6332c0309b81bd4054cdc41695eb4e83c505bdf6fe2"
+        },
+        "plugins/aws-deploy/skills/eks-cdk-workload-knowledge/templates/static-volume-backup.ts": {
+          "ownership": "owned",
+          "sha256": "9233f4288a0f3a3efcbbcd65fcf7287861feb446aab6927455889a703d28d53c"
+        },
+        "plugins/aws-deploy/skills/eks-cdk-workload-knowledge/templates/static-volume-validator.test.ts": {
+          "ownership": "owned",
+          "sha256": "8af39c67aeb51d61551c18c66259452479f6a0fc38c0ae5153650f0ce14e33da"
+        },
+        "plugins/aws-deploy/skills/eks-cdk-workload-knowledge/templates/static-volume-validator.ts": {
+          "ownership": "owned",
+          "sha256": "adf49997b990dc44d49291f4957432e2fa53cfdd721ca3d503c8c02214d769f2"
+        },
+        "plugins/aws-deploy/skills/eks-cdk-workload-knowledge/templates/uptime-check-monitor-block.ts": {
+          "ownership": "owned",
+          "sha256": "a6fe91afc4e813981eb253dd7fd47b7219893823505108f68b7e4c1d2d979134"
+        },
+        "plugins/aws-deploy/skills/eks-cdk-workload-knowledge/templates/uptime-check-monitor-function/handler.py": {
+          "ownership": "owned",
+          "sha256": "0308580fc1cf7ff3f6b6d2c50c186ea6f3a7748fd258ed16166e81e8a7954dad"
+        },
+        "plugins/aws-deploy/skills/eks-cdk-workload-knowledge/templates/uptime-check-monitor-provider-block.ts": {
+          "ownership": "owned",
+          "sha256": "a45e0c9a37bc5c7ea900daacb3719eef45e3a8b70792d43ee171fa36e2a98d26"
+        },
+        "plugins/aws-deploy/skills/eks-cdk-workload-review/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "20c82e81b5bb56264fb58f79fffc0bc4834d39e9ae3e376be2bb542c1deaa9fc"
+        },
+        "plugins/aws-deploy/skills/eks-cdk-workload-scaffold/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "c454910edb062f27a872cf2fccf5691711ea5237e9fc6bf1545668054a105d20"
+        },
+        "plugins/dev-essentials/.claude-plugin/plugin.json": {
+          "ownership": "owned",
+          "sha256": "71d29deca1f9cd4217b1f6eae2de9ef9eb3b839f4ddf7911a97b27ff3617f40b"
+        },
+        "plugins/dev-essentials/README.md": {
+          "ownership": "owned",
+          "sha256": "17819f605f218f75d7bc37bfa06b6d6e6358d23d81ac96f5329e3368825f9741"
+        },
+        "plugins/dev-essentials/skills/api-reference-lookup/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "8e7d12221fd6794ce73a8b5eb42245519b561d228b27aacff2ec15836f2129eb"
+        },
+        "plugins/dev-essentials/skills/renovate-config-audit/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "6cb54e31ad1d90f2c9970b61672fd960990429221940fa4ba2dcbed2f5cacc11"
+        },
+        "plugins/dev-essentials/skills/renovate-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "69300d7b8892d10286e77f2eaf949095743cfc10f5db36cf17bd57d112f08889"
+        },
+        "plugins/dev-essentials/skills/renovate-knowledge/templates/check-lockfile-downgrades.mjs": {
+          "ownership": "owned",
+          "sha256": "c5ebee52370f0a788d6a02c81a4c39ee85deb3d17f07d6e331de676e9916e725"
+        },
+        "plugins/dev-essentials/skills/renovate-knowledge/templates/lint-lockfile.github-workflow.yml": {
+          "ownership": "owned",
+          "sha256": "129e7c1b130a19225fe85da44e3020524e7a02615fc975edf51816cbbc5f3831"
+        },
+        "plugins/dev-essentials/skills/renovate-knowledge/templates/lint-lockfile.gitlab-ci.yml": {
+          "ownership": "owned",
+          "sha256": "e78059590dc539b3dea3de37c4d26d4197cfddd8e6c69644953302beece8e927"
+        },
+        "plugins/dev-essentials/skills/renovate-knowledge/templates/renovate.json5": {
+          "ownership": "owned",
+          "sha256": "a90de632980e054df006bdfb8dbca9922621c1aa0f361e972a0bce89767ec009"
+        },
+        "plugins/dev-essentials/skills/renovate-knowledge/templates/repositories.md": {
+          "ownership": "owned",
+          "sha256": "3ed3b1a7dc3c0c4f267131c321bb5e81e2102f7b66a31b323e9ec8d165c4da53"
+        },
+        "plugins/dev-essentials/skills/renovate-onboarding/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "58783ba202a8f7e27f3a650588afd5ab1052eaa1b4d2fdd07382be119c73a6c3"
+        },
+        "plugins/dev-essentials/skills/renovate-runner-setup/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "cc588794eb6847f5e24021c8d00fe298e4f54b06d29caeb21bbb73a29e780442"
+        },
+        "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/config.json": {
+          "ownership": "owned",
+          "sha256": "723cee8e19fec3da31b5b0aa16fb3faaa3014e09d66a8f583ff14efeb673a679"
+        },
+        "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/renovate.json": {
+          "ownership": "owned",
+          "sha256": "27cee5f476c0ff1c4983c4fde09e08e1949ad5fd7ea38d630d123364a10bac60"
+        },
+        "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/renovate.yml": {
+          "ownership": "owned",
+          "sha256": "63ba0eb86fd54baaead21dc95b335bd79b121e69dcc46763ea967411c593e252"
+        },
+        "plugins/dev-essentials/skills/renovate-runner-setup/templates/gitlab/config.js": {
+          "ownership": "owned",
+          "sha256": "0fdc0b97621b72b0a71606e2caa8d36ef3baeb0bde791809888ba8b2353649d4"
+        },
+        "plugins/dev-essentials/skills/renovate-runner-setup/templates/gitlab/gitlab-ci.yml": {
+          "ownership": "owned",
+          "sha256": "b8e06dfa714388599476c93a91dad2d1795e3405e4093017614c0f7a751494e0"
+        },
+        "plugins/dev-essentials/skills/renovate-runner-setup/templates/gitlab/renovate.json": {
+          "ownership": "owned",
+          "sha256": "719e2fbee9d05c7d466313681b9bf0485e4995d476217346846918c763d815b5"
+        },
+        "plugins/dev-machine-gears/.claude-plugin/plugin.json": {
+          "ownership": "owned",
+          "sha256": "1a1de168cee973ff7a1bbaed1c33741676340747a4f326b203f0a07e646f6d52"
+        },
+        "plugins/dev-machine-gears/README.md": {
+          "ownership": "owned",
+          "sha256": "00a10d4d4507b85c2b74bd91a33ac80cc4f2c61efa614220a403345f223245e3"
+        },
+        "plugins/dev-machine-gears/skills/dev-disk-reclaim/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "a622b3767d84a8a3a760273a9289bf8e97c1977df21152e7c60bcd8c7e68f1f4"
+        },
+        "plugins/dev-machine-gears/skills/dev-disk-reclaim/references/reclaim-catalog.md": {
+          "ownership": "owned",
+          "sha256": "48684deb8f5c5a252910ce4c4c7259a4906983fafcc1a3f52b2bad0f000437b2"
+        },
+        "plugins/dev-machine-gears/skills/dev-disk-reclaim/references/satellite-python.md": {
+          "ownership": "owned",
+          "sha256": "182a62db05faa5d9aa0430a55e01819f93552646dc19a50e1d6f80b444119e76"
+        },
+        "plugins/dev-machine-gears/skills/dev-disk-reclaim/scripts/Audit-PythonInstalls.ps1": {
+          "ownership": "owned",
+          "sha256": "afc51f8461bee5bc80bcaeab34d2ca59e93abf5c601e07daa9744ddd690d113c"
+        },
+        "plugins/dev-machine-gears/skills/dev-disk-reclaim/scripts/Clear-GlobalPythonPackages.ps1": {
+          "ownership": "owned",
+          "sha256": "17f87d17f8bc84abd1f93759fc07b8c6746406536a74bf49e93cee7ff45cc336"
+        },
+        "plugins/dev-machine-gears/skills/dev-disk-reclaim/scripts/Invoke-DiskReclaim.ps1": {
+          "ownership": "owned",
+          "sha256": "8bf5383fe33b06721209e0dbad962ce7a603ae0dd1c902cd76644396aa6f775c"
+        },
+        "plugins/dev-machine-gears/skills/dev-disk-reclaim/scripts/Scan-DiskReclaim.ps1": {
+          "ownership": "owned",
+          "sha256": "f9b55fb7f701f30ff7f1bbcc45d30929323d6a6906baef64f3de0d86bee21d31"
+        },
+        "plugins/dev-machine-gears/skills/docker-compose-powershell-launcher/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "2a238f46d882aa548c5bbd179308479699b2db9c5c5da4b975eb669da4a6b43a"
+        },
+        "plugins/dev-machine-gears/skills/docker-compose-powershell-launcher/examples/compose.ps1": {
+          "ownership": "owned",
+          "sha256": "c4db344f2c515d984866446b761e83446916e66d9162d0750deacecc21d0ce6a"
+        },
+        "plugins/dev-machine-gears/skills/docker-compose-powershell-launcher/references/pitfalls.md": {
+          "ownership": "owned",
+          "sha256": "9e55a6baa3b43fc0651ef635d7548fe0163d96b1705f43fd0f64a3e15fd6feb7"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "f745da3029ddd3878b863273711940384bbafb96828e7174369b22a5a4816a35"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/assets/configure-docker-wsl2-env.ps1": {
+          "ownership": "owned",
+          "sha256": "d6464a4c6a2fed6d947b61553eab9be94b8d72c87c9063fb0770b5ba26acd901"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/assets/keep-awake.ps1": {
+          "ownership": "owned",
+          "sha256": "3ed6ea9587c2473415016fc98c65b50d3a7a8f2abe57fbd7144a777697cceab2"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/assets/start-docker-wsl2-engine.ps1": {
+          "ownership": "owned",
+          "sha256": "c0129c8bef719925409644f45533aae62de795749a7d6295e9d659b39e35efb0"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/assets/uninstall-docker-wsl2-engine.sh": {
+          "ownership": "owned",
+          "sha256": "909570d0cd072fc0445a4a0a261c9771cf8a3e946182d6517154bce6d0ffbbf3"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/assets/uninstall-docker-wsl2.ps1": {
+          "ownership": "owned",
+          "sha256": "efa41e641a4d755eeecb3a746d42ff6be2eff6d0905026c8e4d240c9bd28f7f7"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/scripts/check-host-connection-stability.ps1": {
+          "ownership": "owned",
+          "sha256": "38a7d35f0f488c8d3a49c61c99ffe4e1b92d959f461a7b4f86025ad8028db5ae"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/scripts/install-docker-cli.ps1": {
+          "ownership": "owned",
+          "sha256": "e2fc1f8b829d1cc273b8c35df81ebad871ae7eeca813d98d4e405910d3855bb2"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/scripts/install-docker-wsl2-engine.sh": {
+          "ownership": "owned",
+          "sha256": "1e8fc0125bc298acbda9130c37538658d2b2db6fdc90ecd1866e91631e98ddd3"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/scripts/install-docker-wsl2-windows-integration.ps1": {
+          "ownership": "owned",
+          "sha256": "ea8c4711731e12e1dc59244c0c68a1f7e94eec6f48a3d13fc5dfa520eedfcfb2"
+        },
+        "plugins/dev-machine-gears/skills/docker-wsl2-setup/scripts/verify-docker-wsl2-deployment.ps1": {
+          "ownership": "owned",
+          "sha256": "3836dcbc31e805ab10e89d6b1145a6af7c4724d2e645795685fe0b3ecd5dd404"
+        },
+        "plugins/dev-machine-gears/skills/python-uv-doctor/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "a86a0eb6cbdfb1011e0b43cfb636cbbe794b8d5257a1f5cd7b5886ad0d977193"
+        },
+        "plugins/dev-machine-gears/skills/python-uv-doctor/scripts/Repair-PythonUv.ps1": {
+          "ownership": "owned",
+          "sha256": "1d242423d36928a5d4d43924c9f05d8c94f9e18f3577f2689264aa3b5dae7138"
+        },
+        "plugins/platform-dev/.claude-plugin/plugin.json": {
+          "ownership": "owned",
+          "sha256": "6a8be64c75afab5238e542d30a0f848475ad9b0524f059b313ca09762bab9fa6"
+        },
+        "plugins/platform-dev/README.md": {
+          "ownership": "owned",
+          "sha256": "3c47bfc7554e05d1c6a371254f7ee9d28a3c5d3394718cbd85973a9f8859ea70"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "f6f56fc851b2ade817941b1c6de9d471822178b4e55ba806d09c5a0a4a8e6e9e"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-knowledge/references/idps/index.md": {
+          "ownership": "owned",
+          "sha256": "26e90edb59c509ce232c169ae21804edfcbb7a797a1bebf34f706c7776dad201"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-knowledge/references/idps/zitadel.md": {
+          "ownership": "owned",
+          "sha256": "8652f40e95578cfaf848548643f47e3a059583882a6058a9296b5cfb1133a969"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-knowledge/references/mcp-connector.md": {
+          "ownership": "owned",
+          "sha256": "888065dac597164bb74e3f136de190948e893ca765f3edeaf5e78c951e7d5fe5"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-knowledge/references/plans-and-subscriptions.md": {
+          "ownership": "owned",
+          "sha256": "92608f0082fd92990db4a6c163602f538ee7a5603de3e414a45f6a83bab599fe"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-planning/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "20f770c20a6472c854a68034a294d3854c6394a5f5a5a0fb03399da4aba563d7"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-planning/templates/docker-compose.platform-service.yml": {
+          "ownership": "owned",
+          "sha256": "3c413c17037b0e0ee537fff4a62594ca89a2e1e4fc7f453ee83f404d664ba477"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-planning/templates/docker/platform/platform-service.example.toml": {
+          "ownership": "owned",
+          "sha256": "62cec8a540ce1483f3ec81f9347e919821f3616ef3224c1d6c0b83ff803a7a2f"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-planning/templates/docker/zitadel/seed.sh": {
+          "ownership": "owned",
+          "sha256": "1015b6fc5c0e4bfaa282f45a703210c8554ab35c015c72a1b99691c31aeaad2a"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-planning/templates/docker/zitadel/traefik-dynamic.yml": {
+          "ownership": "owned",
+          "sha256": "fc550eb1de4c514ffb685824ba7294fb2e8a3c2fe0b077039bf823482e5e29d2"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-planning/templates/scripts/zitadel-gen-cert.sh": {
+          "ownership": "owned",
+          "sha256": "66e628b69c91a65df9d22ddbdc120912b9287015ec18d39cc7fbe13095dc35e4"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-planning/templates/tests/e2e/full/zitadel-signin.helper.ts": {
+          "ownership": "owned",
+          "sha256": "10097fe5d76600b2dc158382a70cdac19a251f6b2275a0b39f92675d09bb4384"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-review/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "230254c815833bb1fd8de1a7adbfac52715746f81f08019d24464aa789297bb4"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "f2e065ee7dfa82788ab029f854c609d78997b944bc4e0073435ad422e35ebc4b"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/adr-platform-service-auth.md": {
+          "ownership": "owned",
+          "sha256": "c1d7baaa478395c68a96e75bacc33a256c3d546362a5b6c8ae97fcae3b6cb2d3"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/adr-rbac-on-platform-service.md": {
+          "ownership": "owned",
+          "sha256": "d28b9a8db2abafff995b88129fd776e66cef3ddbefb2320e50811c001e39d349"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/adr-secret-management.md": {
+          "ownership": "owned",
+          "sha256": "b0206b27702062e8e42ec0b2a927d6fc81f9b7e3ee103a9873a6e4e701b0f95f"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/adr-subscriptions-on-platform-service.md": {
+          "ownership": "owned",
+          "sha256": "55b66cadbfaba0ee571e99392ec57bc155d57cb43395ade2934cb08e11a08a7e"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/nextauth-token-capture.zitadel.ts": {
+          "ownership": "owned",
+          "sha256": "5fb6fbe822d78b2cdefcde4f9f88481a2a497929dbd65dd46b5bf633612a8c34"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/platform-admin-token.ts": {
+          "ownership": "owned",
+          "sha256": "5a7307bfdf5c2260449cb8823e89a8149bf955f18470c48edd6e9ecd10a85c59"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/platform-client.ts": {
+          "ownership": "owned",
+          "sha256": "993035d0750a6ad2aaadcecead9ba96b7ba2a354aca2c985cd6d6f4f2cfec4c8"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/platform-feature-access.ts": {
+          "ownership": "owned",
+          "sha256": "900a7dbc599bce44bd527f92fe4b53920ea148a673d080c0b699611c361fc215"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/platform-preconfigure-plans-and-features.ts": {
+          "ownership": "owned",
+          "sha256": "a03620d490546cacb99fa0a02aacacbdd01991b3de15c841c9281014bf86fa17"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/platform-seat-assignments.ts": {
+          "ownership": "owned",
+          "sha256": "da1f73b0c9911c9c7a7a78f5e4da919a3ece2077bea0d410f8a14ad00622a45e"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/platform-service-token.ts": {
+          "ownership": "owned",
+          "sha256": "6107c7e89b17617fa5dc77bb04f7cc35187bd912e5faf4c762e1fc0893000bca"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/platform-token-provider.zitadel.ts": {
+          "ownership": "owned",
+          "sha256": "5154a00d1e71594c99ee8f280f6073a6a50a0f36093c24d3b73cc0ac545767ce"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/platform-token.ts": {
+          "ownership": "owned",
+          "sha256": "170d4299ad88c806a677552d3b178220f20f5695d320a3ff6a126ec05f600531"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/platform-url.ts": {
+          "ownership": "owned",
+          "sha256": "b9059baf220f9d58f0cf49228afb6a418ffa973a976f39ce437ac416f8319373"
+        },
+        "plugins/python-dev/.claude-plugin/plugin.json": {
+          "ownership": "owned",
+          "sha256": "0dc509498547d863900d04d9a527fcb439cdbdecefcac04efa5867c45c0e9502"
+        },
+        "plugins/python-dev/README.md": {
+          "ownership": "owned",
+          "sha256": "955685108981fa129bfe45c3aec53acc9dd98a606536a9513fda6c0485e5fa72"
+        },
+        "plugins/python-dev/skills/python-project-audit/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "bdc1b69cd4932aa111a8b1ee0650f0fa653cbfb0ea2999de8a2eefa19360e84a"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "96ac6ef11be8bcd5086972ea73258a1527873fe01528f25f8d29ca828028ddec"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/references/docs-structure.md": {
+          "ownership": "owned",
+          "sha256": "af2c61d7195d1b7bf74e59480633dab320eefdd0ec2d0c4cc9a51c2d65b69bd6"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/cli.py": {
+          "ownership": "owned",
+          "sha256": "4f0b0ce5d1793ca1d7c2264069901eb727d5d3731176f6b27962d82877400bba"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/building-packages.md": {
+          "ownership": "owned",
+          "sha256": "47e91bcc8f63d6f0cfbbfa376f5c58bb38fa8001d85df4a45af00c88acb8846b"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/code-quality.md": {
+          "ownership": "owned",
+          "sha256": "8a2de60440b139fd2a4454136f265b23566699404967094be3668ffeaaf44267"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/contributing-changes.md": {
+          "ownership": "owned",
+          "sha256": "8b962958acb2793c75bd551062d796eb6376aafaad67f263708ff346263a384e"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/dependency-management.md": {
+          "ownership": "owned",
+          "sha256": "ecdf15a5f7575aa531a416016c3f21d476a59c7d33b787b07183bc71c85b43fc"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/development-setup.md": {
+          "ownership": "owned",
+          "sha256": "0b533c4530c6fe767657f074009336098c7c487c494a60335250770104c2f6d6"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/har-capture.md": {
+          "ownership": "owned",
+          "sha256": "43ca596aa33c9cbf5e1785138f2b09882dbf2b2ea12111aaf4ee61473e63c86b"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/release-process.md": {
+          "ownership": "owned",
+          "sha256": "7fbbfa73b85f4c84dd8761affba1eae7ea8afe8aa9ae623e2be4c117292383f7"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/running-the-application.md": {
+          "ownership": "owned",
+          "sha256": "dfb4650ce97e49527902a6eb8de23f2a57513ff5675de64ccc524e90c870d7d7"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/running-the-server.md": {
+          "ownership": "owned",
+          "sha256": "430463f240565308fe9890103f237ee3d04fff057d3aca6ec5398702baa3970c"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/testing.md": {
+          "ownership": "owned",
+          "sha256": "4660dfdaf0cfb000b4e641adc7f8b158dc613f6540d5981ba25de24291ada59d"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/contributing/title.md": {
+          "ownership": "owned",
+          "sha256": "4ee0d31a86d299ca56a6663578f8c4cf774e203c66c6e992023cbedacd805e17"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/gitattributes": {
+          "ownership": "owned",
+          "sha256": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/github/workflows/publish-test.yml": {
+          "ownership": "owned",
+          "sha256": "d6b9d5a000e557fde48e5d0ce70f4ead2721ec51c98ee5a361582a535874592d"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/github/workflows/publish.yml": {
+          "ownership": "owned",
+          "sha256": "6dfa50b6036f6de8b8c285a1ef45043ec0a3ef45b2fc771571576fa3cf030db9"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/github/workflows/run-static-checks.yml": {
+          "ownership": "owned",
+          "sha256": "9f53dabe42d27ef099b809bdf469b782ae039556e148d42525798b5cea3d8350"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/github/workflows/run-tests-lowest.yml": {
+          "ownership": "owned",
+          "sha256": "9118eed362f322e020d2f74a5db4981f555a3172a148efc5f490cf45ce0196cf"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/github/workflows/run-tests.yml": {
+          "ownership": "owned",
+          "sha256": "96688710819746686ffbd7baf4c9619673cefb3b6a15e2a00296fb92391286ab"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/gitignore": {
+          "ownership": "owned",
+          "sha256": "ffcdca4ddb5dac028e3c5b5766323abe3ed73271ff96c372a955390d6792aad1"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/pre-commit-config.python.yaml": {
+          "ownership": "owned",
+          "sha256": "f7990510523d9536d12cee873e50917b8416292fead25842ed3df4e02b587742"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/pyproject.toml": {
+          "ownership": "owned",
+          "sha256": "677e509cb64f8441cd6222aace81f74340efcfdf10e547956e1b063f5c5181d8"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/readme/application.md": {
+          "ownership": "owned",
+          "sha256": "f7d1dfc1c29a68cf17ee92ffa29b6aa5a71564e8dbebf3319d6c4a0807decca5"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/readme/contributing-and-license.md": {
+          "ownership": "owned",
+          "sha256": "0f79d9b31c96cd29f46add834d9e96a7adef6e2c6da90b15eba75a3d10991cbf"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/readme/library.md": {
+          "ownership": "owned",
+          "sha256": "94bcc322585e1fcbfa6284043d363c3738f2565be8291f42aed4701eb0e3e880"
+        },
+        "plugins/python-dev/skills/python-project-knowledge/templates/readme/mcp-server.md": {
+          "ownership": "owned",
+          "sha256": "f140660ffecb5fa4dfcf52709b8a340a17fe11fab5d23362907576689665ac3f"
+        },
+        "plugins/python-dev/skills/python-project-scaffold/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "36f2f6f35ca712b4b8ce3bd350fc88ce3b385abed48ce847bfea6ba1a8fddf86"
+        },
+        "plugins/python-dev/skills/python-refactor-verification/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "15b04d92ec71def184e8da81cef954242c660fef6393c42b29b3f61c4923284b"
+        },
+        "plugins/rust-dev/.claude-plugin/plugin.json": {
+          "ownership": "owned",
+          "sha256": "b5932f289b4583eb5315c7fbba913230c5411568da0f95d315e361fd6097d051"
+        },
+        "plugins/rust-dev/README.md": {
+          "ownership": "owned",
+          "sha256": "92b2926f34aad1af6f12f87028985c0488916f13974dd604b9ab1ffc01c120b3"
+        },
+        "plugins/rust-dev/skills/rust-stack-refresh/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "702a28e7a41a7d7905b908f40cc0394bedc3d5a158a139704182a16f95af301a"
+        },
+        "plugins/rust-dev/skills/rust-stack-refresh/references/ecosystem-file.md": {
+          "ownership": "owned",
+          "sha256": "79692d3ef43be0dde9184c941627c995370d2b9f6cb388c87f65cffd96e3f822"
+        },
+        "plugins/rust-dev/skills/rust-stack-refresh/references/renovate.md": {
+          "ownership": "owned",
+          "sha256": "1e5fb6a2da6843ef7d5bcc0592a854a512abd568b59556fa009f75e74b8ecd7e"
+        },
+        "plugins/rust-dev/skills/rust-stack-refresh/templates/ecosystem.md": {
+          "ownership": "owned",
+          "sha256": "bc0e2ed476b6962ba6b295495a2b49aa87cf47cab9169256a7e4d9f2ad580606"
+        },
+        "plugins/sovereign-deploy/.claude-plugin/plugin.json": {
+          "ownership": "owned",
+          "sha256": "169142e972f82e0a73cc5daf6b060eed75af2b177b485da6e39d52151bc1e4d2"
+        },
+        "plugins/sovereign-deploy/.mcp.json": {
+          "ownership": "owned",
+          "sha256": "b249fab848069b8e13df8c5b29d47ab9aa4be1f64fb9900eeb2e86de2fa4a14f"
+        },
+        "plugins/sovereign-deploy/CONNECTORS.md": {
+          "ownership": "owned",
+          "sha256": "f8d9202e271966a9a52fb69e51926955eec4b6166567cdc71c32b602b051927e"
+        },
+        "plugins/sovereign-deploy/README.md": {
+          "ownership": "owned",
+          "sha256": "6eca78749d5f674c8bc8b01f6bc9dd8b742d2b941fa62f682cf42afdb520af27"
+        },
+        "plugins/sovereign-deploy/connectors/zitadel-mcp.env": {
+          "ownership": "owned",
+          "sha256": "dff9d8259a56ab80f7d7bb7aeee4dad9962783835e8181e5180405df00f1f5a1"
+        },
+        "plugins/sovereign-deploy/skills/bunny-contact-relay/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "d7c652cdf2f68f22bfc9d9d83b76a44691291bd51f6ff93c426c4573f8bd98c5"
+        },
+        "plugins/sovereign-deploy/skills/bunny-contact-relay/templates/contact-relay.ts": {
+          "ownership": "owned",
+          "sha256": "c14746407b736b825d47a1de64367eb8772273b2372ff942c8dc826f2173fa6a"
+        },
+        "plugins/sovereign-deploy/skills/bunny-contact-relay/templates/deploy-contact-relay.yml": {
+          "ownership": "owned",
+          "sha256": "6a347b781db43287c5f35b9e42e5a3c93513d0ef13d7b927ce987b17e6bb1f0d"
+        },
+        "plugins/sovereign-deploy/skills/bunny-custom-domain/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "ed5eb7b581aa51e3aca3b3f9d9b2067b96add2b492a262bc592fadb733c0dfd4"
+        },
+        "plugins/sovereign-deploy/skills/bunny-deployment/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "55c0855d4bc669ee4112de43e1c8b0f1384bf4434dd6713587604e5628def672"
+        },
+        "plugins/sovereign-deploy/skills/bunny-deployment/templates/.gitlab-ci.yml": {
+          "ownership": "owned",
+          "sha256": "68dfdd415afa443962536ea1933bd3471466a2108def34eef7ab8175963b0e4a"
+        },
+        "plugins/sovereign-deploy/skills/bunny-deployment/templates/bunny-sites.yml": {
+          "ownership": "owned",
+          "sha256": "6a2349eab5db4181049bb7b01c67568b9e4c456ffa369e99420e3a48bdfe5601"
+        },
+        "plugins/sovereign-deploy/skills/bunny-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "4c4c71b40e9216d9dc5c76fc61329dfcfbbcff416bf8287af1f86478150a4214"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-custom-domain/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "b936b1125a03b24dc3779de532d13600869a1a1bdcd2e7769d7eddb4ea4f53b5"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-custom-domain/scripts/setup-cf-custom-domain.sh": {
+          "ownership": "owned",
+          "sha256": "59597e2ffc5d48bfa24deff913f9cc6d6d624ccf31c0f672667b4fd9e58cf96e"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-deployment/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "2b778a712dc2a6be52b1879ce6d93f6f865b7c73e2c7d906336dc05e386534e6"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-deployment/scripts/setup-cf-infra.sh": {
+          "ownership": "owned",
+          "sha256": "0952f7c0375c74309f6634927f618be9eb23ff1a8adecd1e53d65d4549dbbcdb"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-deployment/templates/cf-deploy.sh": {
+          "ownership": "owned",
+          "sha256": "89d0e573f9df97743ec26a771249550857e3d22b6fd393709f86c31d7ebaac88"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-deployment/templates/cf-prepare-standalone.sh": {
+          "ownership": "owned",
+          "sha256": "54cd81e2468472b6395a7e30366ce03a9409cc53c3b6fe5d790cea7402edb06b"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-deployment/templates/gitlab-ci.yml": {
+          "ownership": "owned",
+          "sha256": "def68aa2113e0ef906d892820477a0972eb5bc3ff74713f75dff7849fa9bbcf8"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-logme-service/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "d668c3feb2af24ca9d615b826b9591edd426f486377b6be5624e2176fc2920b6"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-logme-service/scripts/setup-cf-logme-service.sh": {
+          "ownership": "owned",
+          "sha256": "8e14e429adcfd7f2fee2241e3ffce17568c8b24f5df73f749d0243d6d1a70358"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-pgboss-worker/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "1277eb8bab0cb0a67afb27d4083498bcd79915c87fc171b0f307668ecc801a90"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-pgboss-worker/templates/pgboss-grant.test.ts": {
+          "ownership": "owned",
+          "sha256": "0a0173dd022178da7dea36fce50e2fe469703341bfbe78b444ffb1883306aa54"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-pgboss-worker/templates/pgboss-grant.ts": {
+          "ownership": "owned",
+          "sha256": "10bd5781840f3b36f7ab6d09271fd8823c3e5102a27f54ca9900b8637ec0febd"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-postgres-database/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "bff63a20e46a109c91fd801cf8e1be617ca77ad1232687e16c44bf5675bc084f"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-postgres-database/scripts/setup-cf-postgres-database.sh": {
+          "ownership": "owned",
+          "sha256": "5f4fed3700e10625aadee70f79958680ba721723082365efed46b944fd5558eb"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-postgres-database/templates/cf-complete-prisma-cli.js": {
+          "ownership": "owned",
+          "sha256": "281b2f14b87acd66671fc2ff719db8f42ebc7361534ed0ff0bd87201f4e0601c"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-postgres-database/templates/cf-deploy.sh": {
+          "ownership": "owned",
+          "sha256": "52ad3653d80925565492a579f9580964509e4f7f177c275e300e26331d99c6b3"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-postgres-database/templates/cf-migrate.js": {
+          "ownership": "owned",
+          "sha256": "6c053f545257679251e0bd214b3038c4bbdc652010e2da05a4727decf6760539"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-postgres-database/templates/cf-prepare-standalone.sh": {
+          "ownership": "owned",
+          "sha256": "cb6c778b2b2a06d7e52dd6675ffc32662555d2f3354f1f127d47f7923a5362ac"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-postgres-database/templates/cf-start.js": {
+          "ownership": "owned",
+          "sha256": "5a96ac3550e069ed56d3ac1a865a25debf6406694c62a6ac0effb727eb277a63"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-shared-docker-service/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "0ed56d03c1af193411072b71d6acd4c95f01ba2c296450b6e6d0759449495aad"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-shared-docker-service/scripts/cf-deploy-shared-docker-service.sh": {
+          "ownership": "owned",
+          "sha256": "3bf988c20b4071d542268ffa63bd9b488effc5ddeaec8f6ca1b301c01a8d8385"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-shared-service-consumer/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "32eaed96faae31e6431d8b87de5f1c4934b4491354c174c5353a5ec72395b881"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-shared-service-consumer/scripts/setup-cf-shared-service-consumer.sh": {
+          "ownership": "owned",
+          "sha256": "6cabdd72b5e643606d2eb6c4dd5752bcbf32cc4e40340676aaf0021741e29911"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-shared-service-consumer/templates/bind-consumer-cups.sh": {
+          "ownership": "owned",
+          "sha256": "71169d15b058f462ee5f8d317ad6b0e4d4a1788b68dd099fa469b1d760f503cb"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-user-onboarding/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "7fb1d6f284445fd894784213bbbd49acc1dae1976faf35a8896a36755768ca8c"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-user-onboarding/scripts/cf-onboard-user.sh": {
+          "ownership": "owned",
+          "sha256": "3683b666da39f1c6aa6b5b24c604b60fe85a08e12d22c8cf14ddeebb89262336"
+        },
+        "plugins/sovereign-deploy/skills/cloud-foundry-user-onboarding/scripts/cf-show-access.sh": {
+          "ownership": "owned",
+          "sha256": "5453c4cc97bcd8014d8a7b36386e63074f534a1d4d802dc35fe8e1dfe2d124fd"
+        },
+        "plugins/sovereign-deploy/skills/custom-domain-dns-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "241461b813bb06bafbc5eae9a6ba46a8ac321f65360991f273f27f59ec1123a5"
+        },
+        "plugins/sovereign-deploy/skills/custom-domain-dns-knowledge/references/dns-providers/cloudflare.md": {
+          "ownership": "owned",
+          "sha256": "b97867475be6b135d2fb96cff2e08cd9bb93c86055ffcbec34d444e9d3397e95"
+        },
+        "plugins/sovereign-deploy/skills/custom-domain-dns-knowledge/references/dns-providers/hostinger.md": {
+          "ownership": "owned",
+          "sha256": "f96d8238605ded03e08e9e9a89bdea3db8e3e8601dd0937e870cd83fc17e827e"
+        },
+        "plugins/sovereign-deploy/skills/custom-domain-dns-knowledge/references/dns-providers/index.md": {
+          "ownership": "owned",
+          "sha256": "2294be53eae56cc82048d8dd2e01d58f23b39da3ca113b8f5305d35577e00fde"
+        },
+        "plugins/sovereign-deploy/skills/shared-material/README.md": {
+          "ownership": "owned",
+          "sha256": "6f4b5b07ad0674a5c1fa5545af7535671862ea3bf8ed49836bb81d36418fb7f5"
+        },
+        "plugins/sovereign-deploy/skills/shared-material/scripts/install-stackit-cli.ps1": {
+          "ownership": "owned",
+          "sha256": "fe9a3cbf81c9ad00f8daed1cddb27c5cf514ed6d234b0e30aeb3e30e8baf7118"
+        },
+        "plugins/sovereign-deploy/skills/shared-material/scripts/install-stackit-cli.sh": {
+          "ownership": "owned",
+          "sha256": "fb1768d0ed578a42a8c98483e8d721dd5d13bc21e8747f0fd9a4e77b010c8117"
+        },
+        "plugins/sovereign-deploy/skills/stackit-cloud-foundry-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "8ef1ced3cfc1e5dca7f6db2e5963ec783a257382f7de92435aa31daac176d6e8"
+        },
+        "plugins/sovereign-deploy/skills/stackit-object-storage-bucket/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "1a2404eb327543d9b6f67a19c83556598c7e0503f2cc70e6d1dfc0ccc0098613"
+        },
+        "plugins/sovereign-deploy/skills/stackit-object-storage-bucket/scripts/setup-stackit-object-storage-bucket.sh": {
+          "ownership": "owned",
+          "sha256": "d5fa3b45284356ea49ca6fa23e1030f075cfb4325c399553ef894231e07848a8"
+        },
+        "plugins/sovereign-deploy/skills/stackit-object-storage-bucket/templates/cf-s3-credentials.js": {
+          "ownership": "owned",
+          "sha256": "043ad1fcf8defaf2b158b7821165bfc1f2911de43518070d4fd3d923524e96d9"
+        },
+        "plugins/sovereign-deploy/skills/stackit-postgres-flex-instance/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "d297e1c09169b14e5cdb35c8d2af4fcb0a39e545d1cf981e264895121b0cae4f"
+        },
+        "plugins/sovereign-deploy/skills/stackit-postgres-flex-instance/scripts/setup-stackit-postgres-flex-instance.sh": {
+          "ownership": "owned",
+          "sha256": "c6f817ad5fabd316e333f5988a5461d05cae225f7dd47f88dc29e0bf6c2f3e19"
+        },
+        "plugins/sovereign-deploy/skills/stackit-vault/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "7420d89be2b1c6145f969f65d64c43931e426120912697300ace051fcbf4348a"
+        },
+        "plugins/sovereign-deploy/skills/stackit-vault/scripts/setup-stackit-vault.sh": {
+          "ownership": "owned",
+          "sha256": "a79fe2302514d71033f41690ab79587fb6bd4797e86638280e9e31ba83f66f88"
+        },
+        "plugins/sovereign-deploy/skills/transactional-email-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "35712ccac61e15e734a9932d2cd669821fe3c15dccb04aab3ae390ef5dde9846"
+        },
+        "plugins/sovereign-deploy/skills/transactional-email-knowledge/references/email-providers/brevo.md": {
+          "ownership": "owned",
+          "sha256": "021be8bc5844b72fe5db48dc611e6ea9b3223776433a66f2552256aa70863ab9"
+        },
+        "plugins/sovereign-deploy/skills/transactional-email-knowledge/references/email-providers/index.md": {
+          "ownership": "owned",
+          "sha256": "14785b1ef9886cb39fa68c1dd3deda2289ae0d8e4a3e55f3cde73f0792a4ca6d"
+        },
+        "plugins/sovereign-deploy/skills/transactional-email-knowledge/references/email-providers/lettermint.md": {
+          "ownership": "owned",
+          "sha256": "d0a38cf4c332dc34cd3c493a8c57f99e688fd592f1d9166f02568235af2430a5"
+        },
+        "plugins/sovereign-deploy/skills/transactional-email-knowledge/scripts/check-smtp-creds.py": {
+          "ownership": "owned",
+          "sha256": "f0d34f7adb1aef44845af2dbdac38aa5359b79f29726d7f79388181a539796f5"
+        },
+        "plugins/sovereign-deploy/skills/transactional-email-knowledge/templates/smtp.env": {
+          "ownership": "owned",
+          "sha256": "6a371d507971a82dc2dabf904b1a3c247ccaecde96d26d8a5987dea86041156f"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-instance-sync/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "7e34e746ed81948af66e1dee76de20b27b8e7266aa2384a5753f8961795c1e57"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-instance-sync/templates/instances.json": {
+          "ownership": "owned",
+          "sha256": "1f71dcfcc4fd5c30060fdff3fa8812f145622f807dcb4ead3ee6845e80e96859"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-knowledge/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "7a63900f0991fc0473775d0a63420d9620742c9963106924bc46818ed2087dc7"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-knowledge/references/branding.md": {
+          "ownership": "owned",
+          "sha256": "ca8b0a47a06b258176b8b8e67fcf2c279b37a7f9c127bc3b797f9d16a17aba42"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-knowledge/references/login-texts.md": {
+          "ownership": "owned",
+          "sha256": "bd87bda5037fa219fed8c350821d9d99f9640f58091be534a3a45a347c54a73e"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-knowledge/references/message-texts.md": {
+          "ownership": "owned",
+          "sha256": "b2c7050eefaa9520012fa4d635e25ac2ac01e45c02e70a5badac3457ca728c2d"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-knowledge/references/self-registration.md": {
+          "ownership": "owned",
+          "sha256": "dc89b8325cf61cd70134f59ef6d0afaabd0d91eae9c942d17c96339f71f57584"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-knowledge/references/smtp.md": {
+          "ownership": "owned",
+          "sha256": "09cd333b29dfbe63afd2df3928f48af492c95a3404458051f8f0b66d326755e9"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-knowledge/templates/login-texts.json": {
+          "ownership": "owned",
+          "sha256": "50418be16e1f35c5854208df96b423b7fb4f716caf8c14e582d76476926a0e5f"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-knowledge/templates/message-texts.json": {
+          "ownership": "owned",
+          "sha256": "802386d1a05f42a1a873859445b2c26ce72f442b7e4bbfe049b20e85e87c48ba"
+        },
+        "scripts/plugin-checks/README.md": {
+          "ownership": "owned",
+          "sha256": "4db02703ebcdc99dd2cf13999a6c4e99af6bec5e38224c2743fe9ca628c095a0"
+        },
+        "scripts/plugin-checks/check-confidential-names.py": {
+          "ownership": "owned",
+          "sha256": "fa2fc0cfdc8ad12722f2c5619cfbef9b433c13a2cc2116e730fbadc3f7a2abe1"
+        },
+        "scripts/plugin-checks/check-plugin-manifests.py": {
+          "ownership": "owned",
+          "sha256": "c0a6a118492ba74d60b9df1cfedfc1d2f7b6c85ef2c984a44009e6c94d6834ad"
+        },
+        "scripts/plugin-checks/check-secrets.py": {
+          "ownership": "owned",
+          "sha256": "87150bb17daf7226b73cbee2800c5fdaac4da3db9b4d4de532a20ac901d83ed0"
+        },
+        "scripts/plugin-checks/check-skill-crossrefs.py": {
+          "ownership": "owned",
+          "sha256": "d74b7fa99154df24b31043cf417879e3082a4482126fa4a967f7e3068e51ebb3"
+        },
+        "scripts/plugin-checks/check-skill-frontmatter.py": {
+          "ownership": "owned",
+          "sha256": "ac21c33210362a2775ba0e444be6649f2d2d804c97f58a9a75208aa9e3b80c5b"
+        },
+        "scripts/plugin-checks/run-plugin-checks.py": {
+          "ownership": "owned",
+          "sha256": "fc9059449b4c97c840fd33d876ad8344e47aee6cea95875917c269796e08220a"
+        }
+      },
+      "lock-digest": "sha256:7331c5adacb30bd1248aaaa7ec68b42ae4a2ffbee2cd3246d6932fb5a11f7e35",
+      "plugins": [
+        "agentic-dev",
+        "aws-deploy",
+        "dev-essentials",
+        "dev-machine-gears",
+        "platform-dev",
+        "python-dev",
+        "rust-dev",
+        "sovereign-deploy"
+      ],
+      "source": "dev-catalysts@4f2c18ee1e88d45aae3ec799991fbcc8467fca57"
+    }
+  }
+}

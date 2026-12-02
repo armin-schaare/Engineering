@@ -1,0 +1,146 @@
+# Bunny Sites deployment from GitHub Actions — written from the source of
+# BunnyWay/actions/deploy-site at deploy-site_0.1.2 (2026-10-25); NOT yet run.
+# The GitLab template beside this one is the proven path; record the first
+# green run here and in the skill's IMPORTANT box.
+#
+# Built on Bunny's own action rather than on hand-written CLI calls: it is the
+# vendor-maintained wrapper around `bunny sites deploy`, passes the API key as
+# BUNNYNET_API_KEY in the environment (never in argv), and returns the deploy's
+# id, URL and `unchanged` flag as step outputs. `bunny sites ci init` scaffolds
+# a single-site version of this file; this one adds the preview site, the CLI
+# pin, the per-target canonical origin and the smoke test.
+#
+# Path routing (`/about` -> deploys/<id>/about/index.html, blocking /deploys/
+# and /_bunny/, asset caching) is done by the pull-zone edge rules that Bunny
+# Sites creates and manages — the ones described `bunny sites: …`. This repo
+# defines no routing of its own; do not add edge rules that compete with them.
+# Name every rule on the pull zone that is NOT the CLI's and is maintained by
+# hand, e.g. a "www -> apex" redirect from bunny-custom-domain:
+#   <none yet>
+#
+# Deploying is publishing on Bunny, so a review environment is a separate site
+# rather than a preview URL:
+#
+#   main      -> <product>-website-live      (production domain attached)
+#   preview   -> <product>-website-preview   (*.b-cdn.net only, noindex)
+#
+# THE PREVIEW SITE IS OPTIONAL. Without one, drop `preview` from both branch
+# lists below and leave the *_PREVIEW variables uncreated.
+#
+# Required settings — names and purposes only, never the values:
+#   secret    BUNNYNET_API_KEY        account API key (see the skill, Phase 4b)
+#   variable  BUNNY_SITE_LIVE         site name
+#   variable  SITE_URL_LIVE           canonical origin the generator writes into
+#                                     canonical tags and the sitemap
+# Preview only:
+#   variable  BUNNY_SITE_PREVIEW
+#   variable  SITE_URL_PREVIEW
+#
+# Per-site variables are ALWAYS suffixed, even on a single-site project, for
+# the same reason as on GitLab: adding a preview later must not rename live
+# variables in place. Repository variables work on every plan; environment
+# variables and secrets do not exist for private repos on GitHub Free.
+#
+# No pull zone ID and no explicit purge: since CLI 0.16 `sites deploy` purges
+# while publishing, and the action exposes nothing else to call.
+
+name: Deploy site to Bunny
+
+on:
+  push:
+    branches: [main, preview]
+  workflow_dispatch:
+
+# Deploys must not overlap per site: a cancelled mid-upload run can leave a
+# half-written deploy directory behind. One group per branch = one per site.
+concurrency:
+  group: bunny-sites-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # workflow_dispatch can be started from any branch; only the two site
+    # branches may publish. Keep this list equal to `on.push.branches`.
+    if: github.ref_name == 'main' || github.ref_name == 'preview'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    environment:
+      # Records the deploy under Environments and links its URL. Where the
+      # plan supports environment secrets (public repo, or Pro/Team), the API
+      # key moves here behind a deployment branch policy — see Phase 4b.
+      name: ${{ github.ref_name == 'main' && 'live' || 'preview' }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      TARGET: ${{ github.ref_name == 'main' && 'LIVE' || 'PREVIEW' }}
+      OUTPUT_DIR: dist # Astro; out/ for Next.js `output: "export"`
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Astro only (needs @astrojs/check and typescript as dev dependencies):
+      # `astro build` does not type-check, so without this step a renamed
+      # content field reaches a component unnoticed. Next.js: delete it —
+      # `next build` type-checks by itself.
+      - run: npx astro check
+
+      - run: npm run build
+        env:
+          # Read by astro.config.mjs as `site:`. One committed value cannot
+          # serve two hosts, so each target injects its own.
+          SITE_URL: ${{ vars[format('SITE_URL_{0}', env.TARGET)] }}
+          # Non-empty on the preview build only: drops the Sitemap line from
+          # robots.txt and puts noindex in every page (website-search-indexing).
+          PREVIEW: ${{ env.TARGET == 'PREVIEW' && '1' || '' }}
+
+      # Publish the CLI pin with the site, so a pin change (Renovate or by
+      # hand) changes the build. Otherwise the deploy reports `unchanged`,
+      # uploads nothing, and the new CLI's upload path goes untested. Not a
+      # dotfile: the CLI never uploads those. test -s fails the job if the
+      # grep stops matching `cli_version` below.
+      - run: |
+          grep -o 'cli_version: "[0-9.]*"' .github/workflows/bunny-sites.yml > "$OUTPUT_DIR/deploy-cli.txt"
+          test -s "$OUTPUT_DIR/deploy-cli.txt"
+
+      - id: deploy
+        # Pinned by commit: this step holds an account-wide API key.
+        uses: BunnyWay/actions/deploy-site@931a74b9c45ea9f9f01435fbbf1649830e67d3b3 # deploy-site_0.1.2
+        with:
+          site: ${{ vars[format('BUNNY_SITE_{0}', env.TARGET)] }}
+          directory: ${{ env.OUTPUT_DIR }}
+          api_key: ${{ secrets.BUNNYNET_API_KEY }}
+          # PINNED, not the action's default range ("0.19"). 0.20.3 and
+          # 0.21.0 crash their embedded Bun while uploading (BunnyWay/cli#276);
+          # 0.21.1 is the first fixed release. Re-test a raised pin with a
+          # deploy that uploads (`unchanged` false) — `sites list` passing
+          # proves nothing about uploads. The step above stamps this pin into
+          # the build, so the first deploy after a pin change uploads.
+          cli_version: "0.21.1"
+          # The job's `environment:` already writes the deployment record;
+          # the action's own would add a second one, under "production".
+          deployments: "false"
+
+      - name: Smoke test
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          test -n "$URL" || { echo "action returned no URL"; exit 1; }
+          curl -fsS -o /dev/null "$URL/"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/does-not-exist")
+          test "$code" = "404" || { echo "expected 404, got $code"; exit 1; }
+          # The status alone also passes for Bunny's generic 404 page.
+          # Replace the marker with a phrase from the project's own 404.
+          curl -s "$URL/does-not-exist" | grep -q '<phrase from your 404 page>' \
+            || { echo "404 is not the project's own error page"; exit 1; }
+          curl -sI "$URL/" | grep -qi 'cache-control:.*max-age=0' \
+            || echo "::warning::HTML is not revalidating — check CacheControlPublicMaxAgeOverride (skill Phase 2)"
+          if [ "$TARGET" = PREVIEW ]; then
+            curl -sI "$URL/" | grep -qi 'x-robots-tag' \
+              || echo "::warning::no X-Robots-Tag on preview — re-apply the noindex edge rule"
+          fi

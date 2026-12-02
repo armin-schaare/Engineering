@@ -1,0 +1,34 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":approveMajorUpdates"],
+  // New PRs open on Monday morning only, all in the first run inside the window: prHourlyLimit 0
+  // lifts Renovate's default cap of 2 new PRs per hour, which spreads a week's batch over every
+  // run of the day. PRs already open are still rebased after the window, and security fixes
+  // ignore it. Size the window to the runner (renovate-knowledge → Schedule vs. runner cadence).
+  "timezone": "Europe/Berlin",
+  "schedule": ["* 0-7 * * 1"],
+  "prHourlyLimit": 0,
+  // Skip releases younger than three days, the window in which a broken release is usually
+  // yanked or fixed. Security fixes are not held (renovate-knowledge → Configs contain only…).
+  "minimumReleaseAge": "3 days",
+  // GitLab only: the forge hands Renovate no vulnerability alerts, so without this a security
+  // fix waits for Monday. Delete on GitHub, where Dependabot alerts serve (onboarding step 4).
+  "osvVulnerabilityAlerts": true,
+  // Security fixes merge on their own once the PR/MR's checks pass; without checks they stay
+  // open, on GitLab only with "Pipelines must succeed" on (onboarding step 3, automerge).
+  // Renovate forces this onto every fix, majors included, so the checks are the only guard.
+  // Where they miss a dependency, onboarding step 3 adds a check or narrows this to patches
+  // (renovate-knowledge → Security fixes bypass major approval).
+  "vulnerabilityAlerts": { "automerge": true },
+  "packageRules": [
+    {
+      // npm repositories only; delete elsewhere. engines.npm in package.json is also the npm
+      // Renovate updates the lockfile with, and npm 12 breaks that update for Tailwind 4
+      // (renovate-knowledge → The runner picks the package manager that writes the
+      // lockfile). Keep Renovate from widening the bound; raise it by hand.
+      "matchDepTypes": ["engines"],
+      "matchPackageNames": ["npm"],
+      "enabled": false,
+    },
+  ],
+}

@@ -1,0 +1,179 @@
+# Bunny Sites deployment — proven on two Astro sites: with CLI 0.15.1 in the router era, and with 0.20.2 on an
+# edge-rule-era site (pipeline 2984250907). The 0.21.1 pin below is
+# proven by a hand-written site's pipeline 3039263594. deploy:preview has
+# never run.
+#
+# Path routing (`/about` -> deploys/<id>/about/index.html, blocking /deploys/
+# and /_bunny/, asset caching) is done by the pull-zone edge rules that Bunny
+# Sites creates and manages — the ones described `bunny sites: …`. This repo
+# defines no routing of its own; do not add edge rules that compete with them.
+# Name every rule on the pull zone that is NOT the CLI's and is maintained by
+# hand, e.g. a "www -> apex" redirect from bunny-custom-domain:
+#   <none yet>
+#
+# Bunny's own `bunny sites ci init` scaffolds GitHub Actions only.
+#
+# Deploying is publishing on Bunny, so a review environment is a separate site
+# rather than a preview URL:
+#
+#   main             -> <name>            (production domain attached)
+#   develop/preview  -> <name>-preview    (*.b-cdn.net only, noindex)
+#
+# THE PREVIEW SITE IS OPTIONAL. If the project does not want one, delete the
+# `deploy:preview` job below and leave PREVIEW_BRANCH empty — the rules are
+# guarded on it, so an empty value disables the preview path either way.
+#
+# Deliberately NOT one site per feature branch: each site is a storage zone
+# plus a pull zone, with no automatic teardown. Review a feature branch by
+# merging it into the preview branch.
+#
+# Required CI/CD variables. Per-site variables are ALWAYS suffixed, even on a
+# single-site project: adding a preview later must not require renaming live
+# variables in place, and the suffix says which target a variable publishes to.
+#
+# List names and purposes only — never the values (site name, pull zone ID,
+# zone name). They live in GitLab's CI/CD settings; a copy here is not kept in
+# sync and has already drifted to a wrong pull zone ID on one project.
+#   BUNNYNET_API_KEY             masked + protected
+#   BUNNY_SITE_LIVE
+#   BUNNY_PULLZONE_ID_LIVE
+#
+# Preview only — two more:
+#   BUNNY_SITE_PREVIEW
+#   BUNNY_PULLZONE_ID_PREVIEW
+#
+# No storage zone password: the custom 404 is the build's own root 404.html,
+# which `sites deploy` (CLI >= 0.17) serves per deploy via the storage zone's
+# Custom404FilePath. The old upload to bunnycdn_errors/404.html is obsolete.
+#
+# The preview branch MUST be protected, or its pipeline cannot read the
+# protected variables above.
+#
+# Adjust OUTPUT_DIR per generator: out/ for Next.js `output: "export"`,
+# dist/ for Astro.
+
+stages: [build, deploy]
+
+variables:
+  OUTPUT_DIR: "out"
+  # Empty disables the preview path entirely.
+  PREVIEW_BRANCH: "develop"
+
+build:
+  stage: build
+  image: node:22-alpine
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $PREVIEW_BRANCH && $CI_COMMIT_BRANCH == $PREVIEW_BRANCH
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  script:
+    - npm ci --cache .npm --prefer-offline
+    - npm run build
+    # Publish the CLI pin with the site, so a pin change (Renovate or by hand)
+    # changes the build. Otherwise the deploy reports "unchanged", uploads
+    # nothing, and the new CLI's upload path goes untested. Not a dotfile:
+    # the CLI never uploads those. test -s fails the build if the grep stops
+    # matching the install line.
+    - grep -o '@bunny\.net/cli@[0-9.]*' .gitlab-ci.yml > "$OUTPUT_DIR/deploy-cli.txt"
+    - test -s "$OUTPUT_DIR/deploy-cli.txt"
+  artifacts:
+    paths: ["$OUTPUT_DIR/"]
+    expire_in: 1 week
+
+.deploy: &deploy
+  stage: deploy
+  # NOT node:22-alpine. The bunny CLI ships prebuilt glibc binaries and
+  # publishes no musl build, so on Alpine it installs cleanly and then dies
+  # with `Failed to execute bunny binary: spawnSync .../bunny ENOENT` — a
+  # missing ELF interpreter, not a missing file.
+  image: node:22
+  needs: [build]
+  # Deploys must not overlap: a cancelled mid-upload run can leave a
+  # half-written deploy directory behind.
+  interruptible: false
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends jq
+    # PINNED deliberately. `bunny sites` is a public preview that has changed
+    # architecture between minors: 0.16.0 replaced the router Edge Script with
+    # edge rules and a new state format, and sites from older CLIs became
+    # invisible (`No site found`) until `bunny sites migrate <storage-zone-id>`
+    # (BunnyWay/cli#275).
+    # NOT 0.20.3 or 0.21.0: they upload files as Bun.file() blobs
+    # (BunnyWay/cli#270), and their embedded Bun 1.3.11 panics in that path
+    # ("Floating point error"; the wrapper's "CPU is not supported" is wrong;
+    # BunnyWay/cli#276). 0.21.1 embeds Bun 1.4.4, which fixes it. Nothing is
+    # published when it crashes.
+    # `sites list` passing proves nothing about uploads: re-test a raised pin
+    # with a deploy that uploads (`"unchanged": false`). The build job stamps
+    # this pin into the site, so the first deploy after a pin change uploads.
+    - npm install -g @bunny.net/cli@0.21.1
+  script:
+    # 1. Upload and publish. --output json keeps the interactive picker off.
+    #    A root 404.html in the build becomes the site's 404 page for this
+    #    deploy; rollbacks bring their own deploy's page back with them.
+    - |
+      bunny sites deploy "./$OUTPUT_DIR" \
+        --site "$BUNNY_SITE" --no-link --output json | tee deploy.json
+    - test "$(jq -r .live deploy.json)" = "true"
+
+    # 2. Purge. Belt and braces: since 0.16 `sites deploy` purges twice itself
+    #    while publishing, so this only matters if that ever changes.
+    #    `bunny api POST` reads its body from stdin when --body is absent and
+    #    then blocks forever — no output, no exit, so `|| true` cannot help and
+    #    only the job timeout ends it. Pass both a body and a closed stdin.
+    - bunny api POST "/pullzone/$BUNNY_PULLZONE_ID/purgeCache" --body '{}' < /dev/null || true
+
+    # 3. Smoke test what the spike proved should hold.
+    - |
+      HOST=$(jq -r .production deploy.json | sed 's|https://||')
+      curl -fsS -o /dev/null "https://$HOST/"
+      code=$(curl -s -o /dev/null -w '%{http_code}' "https://$HOST/does-not-exist")
+      test "$code" = "404" || { echo "expected 404, got $code"; exit 1; }
+      # The status alone also passes for Bunny's generic 404 page.
+      # Replace the marker with a phrase from the project's own 404.
+      curl -s "https://$HOST/does-not-exist" | grep -q '<phrase from your 404 page>' \
+        || { echo "404 is not the project's own error page"; exit 1; }
+      curl -sI "https://$HOST/" | grep -qi 'cache-control:.*max-age=0' \
+        || echo "WARNING: HTML is not revalidating — the CLI sets the pull zone's CacheControlPublicMaxAgeOverride to 0; if it is not 0, the site is router-era (run sites migrate) or someone changed it by hand"
+  artifacts:
+    paths: [deploy.json]
+    expire_in: 1 week
+
+deploy:live:
+  <<: *deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  resource_group: bunny-deploy-live
+  environment:
+    # Literal, NOT $CI_ENVIRONMENT_URL — that variable is *derived from* this
+    # field, so referencing it here is circular and resolves to nothing. It
+    # looks idiomatic, so say why before someone "restores" it.
+    name: live
+    # The full hostname from `sites create`, e.g. sites-<name>-<suffix>.b-cdn.net
+    url: https://<live-hostname>
+  variables:
+    BUNNY_SITE: $BUNNY_SITE_LIVE
+    BUNNY_PULLZONE_ID: $BUNNY_PULLZONE_ID_LIVE
+
+deploy:preview:
+  <<: *deploy
+  rules:
+    - if: $PREVIEW_BRANCH && $CI_COMMIT_BRANCH == $PREVIEW_BRANCH
+  resource_group: bunny-deploy-preview
+  environment:
+    # Literal — see the note on deploy:live above.
+    name: preview
+    url: https://<preview-hostname>
+  variables:
+    BUNNY_SITE: $BUNNY_SITE_PREVIEW
+    BUNNY_PULLZONE_ID: $BUNNY_PULLZONE_ID_PREVIEW
+  # The noindex edge rule is provisioning, not per-deploy — but verify it is
+  # still in force, since losing it silently exposes the preview to indexing.
+  after_script:
+    - |
+      HOST=$(jq -r .production deploy.json 2>/dev/null | sed 's|https://||')
+      [ -n "$HOST" ] && curl -sI "https://$HOST/" | grep -qi 'x-robots-tag' \
+        || echo "WARNING: no X-Robots-Tag on preview — re-apply the noindex edge rule"

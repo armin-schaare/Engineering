@@ -1,0 +1,29 @@
+{
+  "//": "Merge into the project's .claude/settings.local.json before dispatching. PreToolUse blocks the denied git/forge forms for every Bash/PowerShell call in the session (workers and supervisor alike); SubagentStop rejects a worker report missing its status or VERIFIED/INFERRED sections; permissions.deny refuses the GitLab and GitHub connector tools, which the PreToolUse guard cannot see, so the round reaches the forge through glab/gh only. Replace <skill-dir> with the absolute path of this skill's directory, the one that holds its SKILL.md: under a plugin's install path (~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/skills/maintainer-dispatch, with the version directory that exists) when the skill came with a plugin, or under the skills directory it was copied into (~/.claude/skills/maintainer-dispatch, or the project's .claude/skills/maintainer-dispatch).",
+  "permissions": {
+    "deny": ["mcp__claude_ai_gitlab", "mcp__claude_ai_github"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -File \"<skill-dir>/scripts/guard-worker-commands.ps1\""
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -File \"<skill-dir>/scripts/check-worker-report.ps1\""
+          }
+        ]
+      }
+    ]
+  }
+}

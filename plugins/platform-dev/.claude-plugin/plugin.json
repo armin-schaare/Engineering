@@ -1,0 +1,17 @@
+{
+  "name": "platform-dev",
+  "description": "Plan, scaffold and review itemis Platform Service integrations — OIDC and service-to-service auth, the generated client SDK, permissions, and subscriptions.",
+  "author": {
+    "name": "Stephan Eberle"
+  },
+  "keywords": [
+    "platform-service",
+    "oidc",
+    "oauth2",
+    "zitadel",
+    "integration"
+  ],
+  "dependencies": [
+    "sovereign-deploy"
+  ]
+}

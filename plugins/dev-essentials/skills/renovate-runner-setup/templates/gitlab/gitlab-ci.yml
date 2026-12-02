@@ -1,0 +1,70 @@
+# Self-hosted Renovate, run by a pipeline schedule (Build → Pipeline schedules)
+# and on demand (Build → Pipelines → Run pipeline; set RENOVATE_DRY_RUN=full
+# there for a dry run). Needs these CI/CD variables on the runner project:
+#   RENOVATE_TOKEN             personal access token of the group service
+#                              account (Maintainer; scope api, which also
+#                              covers git push), masked, hidden and
+#                              protected: only the default
+#                              branch's schedule and web runs receive it
+#   RENOVATE_DRY_RUN_TOKEN     second token of the same account, read scopes
+#                              only (read_api, read_repository), masked and
+#                              hidden, not protected: the merge-request dry
+#                              run uses it
+#   RENOVATE_GIT_PRIVATE_KEY   GPG private key, Base64-encoded, variable type
+#                              (not file), masked and protected
+#   RENOVATE_GITHUB_COM_TOKEN  read-only github.com token, for release notes
+
+.renovate:
+  # Pinned by digest; renovate.json keeps tag and digest current. Docker Hub, not ghcr.io:
+  # ghcr.io reports no release dates, so the release age would hold every update forever.
+  image: renovate/renovate:<renovate-version>@sha256:<digest>
+  variables:
+    RENOVATE_CONFIG_FILE: config.js
+    RENOVATE_ENDPOINT: $CI_API_V4_URL
+    RENOVATE_BASE_DIR: $CI_PROJECT_DIR/renovate
+    LOG_LEVEL: info
+  script:
+    - renovate
+
+renovate:
+  extends: .renovate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+  # One run at a time; two overlapping runs fight over the same branches.
+  resource_group: renovate
+  # gitlab.com sometimes answers a note write with a transient 403, which
+  # Renovate does not retry and which aborts the whole run; a rerun succeeds
+  # unchanged. Renovate is idempotent, so retrying duplicates nothing.
+  retry:
+    max: 2
+    when:
+      - script_failure
+      - api_failure
+      - runner_system_failure
+      - stuck_or_timeout_failure
+  # Renovate's repository cache lives under its base dir; keeping it between
+  # runs only makes them faster.
+  cache:
+    key: renovate
+    paths:
+      - renovate/cache/renovate/repository/
+
+# A merge request that changes the runner is checked by a dry run before it
+# lands. This is also the pipeline Renovate's automerge of its own minor and
+# patch releases waits for. The dry run catches a broken release, not a
+# malicious one, so it gets a read-only token: a branch pushed to this
+# project never sees the token that writes to the group.
+renovate:dry-run:
+  extends: .renovate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - .gitlab-ci.yml
+        - config.js
+  variables:
+    RENOVATE_DRY_RUN: full
+  # Set inline, not under variables: a project CI/CD variable outranks a job
+  # variable, so a YAML override could lose to the real token.
+  script:
+    - RENOVATE_TOKEN="$RENOVATE_DRY_RUN_TOKEN" renovate

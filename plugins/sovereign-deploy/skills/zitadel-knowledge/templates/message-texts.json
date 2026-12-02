@@ -1,0 +1,165 @@
+{
+  "_about": "ZITADEL notification message texts for a PS-integrated stack. Each entry of `texts` is the argument object of one zitadel_set_message_text call; apply it at instance and org level. Before applying, replace every ${ACCOUNT_BRAND} with the brand of the identity provider's operator, i.e. the name users know their account by (e.g. 'Acme' -> 'Acme-Konto' / 'Acme account'). In German the brand forms a compound with '-Konto', so join a multi-word brand with hyphens ('Acme Cloud' -> 'Acme-Cloud-Konto'). Not covered: verifyphone and verifysmsotp (SMS only). Background and rules: zitadel-knowledge/references/message-texts.md.",
+  "texts": [
+    {
+      "type": "verifyemail",
+      "language": "de",
+      "subject": "Ihr Bestätigungscode: {{.Code}}",
+      "title": "E-Mail-Adresse bestätigen",
+      "preHeader": "Ihr Code lautet {{.Code}}",
+      "greeting": "Guten Tag {{.DisplayName}},",
+      "text": "Sie haben sich gerade mit dieser E-Mail-Adresse für ein ${ACCOUNT_BRAND}-Konto registriert oder die E-Mail-Adresse Ihres ${ACCOUNT_BRAND}-Kontos in diese geändert. Bitte bestätigen Sie die Adresse mit folgendem Code:<br><strong>{{.Code}}</strong><br>Geben Sie ihn im Anmeldefenster ein oder klicken Sie auf die Schaltfläche.<br>Falls Sie weder das eine noch das andere getan haben, können Sie diese E-Mail ignorieren.",
+      "buttonText": "E-Mail-Adresse bestätigen"
+    },
+    {
+      "type": "verifyemail",
+      "language": "en",
+      "subject": "Your verification code: {{.Code}}",
+      "title": "Confirm your email address",
+      "preHeader": "Your code is {{.Code}}",
+      "greeting": "Hello {{.DisplayName}},",
+      "text": "You have just signed up for a new ${ACCOUNT_BRAND} account with this email address or changed the email address of your ${ACCOUNT_BRAND} account to this one. Please confirm the address with the following code:<br><strong>{{.Code}}</strong><br>Enter it in the sign-in window or click the button.<br>If you did neither, you can ignore this email.",
+      "buttonText": "Confirm email address"
+    },
+    {
+      "type": "password_change",
+      "language": "de",
+      "subject": "Das Passwort Ihres ${ACCOUNT_BRAND}-Kontos wurde geändert",
+      "title": "Passwort geändert",
+      "preHeader": "Das Passwort Ihres ${ACCOUNT_BRAND}-Kontos wurde geändert",
+      "greeting": "Guten Tag {{.DisplayName}},",
+      "text": "Das Passwort Ihres ${ACCOUNT_BRAND}-Kontos wurde soeben geändert.<br>Falls Sie das nicht selbst waren, setzen Sie Ihr Passwort bitte umgehend über „Passwort vergessen“ im Anmeldefenster zurück.",
+      "buttonText": "Zur Anmeldung"
+    },
+    {
+      "type": "password_change",
+      "language": "en",
+      "subject": "The password of your ${ACCOUNT_BRAND} account was changed",
+      "title": "Password changed",
+      "preHeader": "The password of your ${ACCOUNT_BRAND} account was changed",
+      "greeting": "Hello {{.DisplayName}},",
+      "text": "The password of your ${ACCOUNT_BRAND} account has just been changed.<br>If this wasn't you, please reset your password right away using \"Forgot password\" in the sign-in window.",
+      "buttonText": "Go to sign-in"
+    },
+    {
+      "type": "passwordreset",
+      "language": "de",
+      "subject": "Ihr Code zum Zurücksetzen des Passworts: {{.Code}}",
+      "title": "Passwort zurücksetzen",
+      "preHeader": "Ihr Code lautet {{.Code}}",
+      "greeting": "Guten Tag {{.DisplayName}},",
+      "text": "Für Ihr ${ACCOUNT_BRAND}-Konto wurde das Zurücksetzen des Passworts angefordert. Ihr Code lautet:<br><strong>{{.Code}}</strong><br>Geben Sie ihn im Anmeldefenster ein oder klicken Sie auf die Schaltfläche, um ein neues Passwort festzulegen.<br>Falls Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren; Ihr Passwort bleibt unverändert.",
+      "buttonText": "Neues Passwort festlegen"
+    },
+    {
+      "type": "passwordreset",
+      "language": "en",
+      "subject": "Your password reset code: {{.Code}}",
+      "title": "Reset your password",
+      "preHeader": "Your code is {{.Code}}",
+      "greeting": "Hello {{.DisplayName}},",
+      "text": "A password reset was requested for your ${ACCOUNT_BRAND} account. Your code is:<br><strong>{{.Code}}</strong><br>Enter it in the sign-in window or click the button to set a new password.<br>If you did not request this, you can ignore this email; your password stays unchanged.",
+      "buttonText": "Set new password"
+    },
+    {
+      "type": "init",
+      "language": "de",
+      "subject": "Ihr ${ACCOUNT_BRAND}-Konto einrichten",
+      "title": "Ihr ${ACCOUNT_BRAND}-Konto einrichten",
+      "preHeader": "Ihr Code lautet {{.Code}}",
+      "greeting": "Guten Tag {{.DisplayName}},",
+      "text": "Für Sie wurde ein ${ACCOUNT_BRAND}-Konto angelegt. Ihr Benutzername lautet:<br><strong>{{.PreferredLoginName}}</strong><br>Bitte schließen Sie die Einrichtung über die Schaltfläche ab oder geben Sie diesen Code ein:<br><strong>{{.Code}}</strong><br>Falls Sie kein Konto erwartet haben, können Sie diese E-Mail ignorieren.",
+      "buttonText": "Konto einrichten"
+    },
+    {
+      "type": "init",
+      "language": "en",
+      "subject": "Set up your ${ACCOUNT_BRAND} account",
+      "title": "Set up your ${ACCOUNT_BRAND} account",
+      "preHeader": "Your code is {{.Code}}",
+      "greeting": "Hello {{.DisplayName}},",
+      "text": "Your ${ACCOUNT_BRAND} account has been created. Your username is:<br><strong>{{.PreferredLoginName}}</strong><br>Please complete the setup using the button or enter this code:<br><strong>{{.Code}}</strong><br>If you did not expect an account, you can ignore this email.",
+      "buttonText": "Set up account"
+    },
+    {
+      "type": "verifyemailotp",
+      "language": "de",
+      "subject": "Ihr Anmeldecode: {{.OTP}}",
+      "title": "Anmeldung bestätigen",
+      "preHeader": "Ihr Anmeldecode lautet {{.OTP}}",
+      "greeting": "Guten Tag {{.DisplayName}},",
+      "text": "Ihr Anmeldecode für Ihr ${ACCOUNT_BRAND}-Konto lautet:<br><strong>{{.OTP}}</strong><br>Geben Sie ihn im Anmeldefenster ein oder klicken Sie auf die Schaltfläche. Der Code ist nur wenige Minuten gültig.<br>Falls Sie sich gerade nicht anmelden, kennt möglicherweise jemand Ihr Passwort; bitte ändern Sie es.",
+      "buttonText": "Anmeldung bestätigen"
+    },
+    {
+      "type": "verifyemailotp",
+      "language": "en",
+      "subject": "Your sign-in code: {{.OTP}}",
+      "title": "Confirm your sign-in",
+      "preHeader": "Your sign-in code is {{.OTP}}",
+      "greeting": "Hello {{.DisplayName}},",
+      "text": "Your sign-in code for your ${ACCOUNT_BRAND} account is:<br><strong>{{.OTP}}</strong><br>Enter it in the sign-in window or click the button. The code is valid for a few minutes only.<br>If you are not signing in right now, someone may know your password; please change it.",
+      "buttonText": "Confirm sign-in"
+    },
+    {
+      "type": "passwordless_registration",
+      "language": "de",
+      "subject": "Passkey für Ihr ${ACCOUNT_BRAND}-Konto hinzufügen",
+      "title": "Passkey hinzufügen",
+      "preHeader": "Passkey für Ihr ${ACCOUNT_BRAND}-Konto hinzufügen",
+      "greeting": "Guten Tag {{.DisplayName}},",
+      "text": "Für Ihr ${ACCOUNT_BRAND}-Konto wurde das Hinzufügen eines Passkeys angefordert. Damit melden Sie sich künftig ohne Passwort an, etwa per Fingerabdruck, Gesichtserkennung oder Sicherheitsschlüssel.<br>Falls Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.",
+      "buttonText": "Passkey hinzufügen"
+    },
+    {
+      "type": "passwordless_registration",
+      "language": "en",
+      "subject": "Add a passkey to your ${ACCOUNT_BRAND} account",
+      "title": "Add a passkey",
+      "preHeader": "Add a passkey to your ${ACCOUNT_BRAND} account",
+      "greeting": "Hello {{.DisplayName}},",
+      "text": "Adding a passkey was requested for your ${ACCOUNT_BRAND} account. It lets you sign in without a password, e.g. with your fingerprint, face recognition or a security key.<br>If you did not request this, you can ignore this email.",
+      "buttonText": "Add passkey"
+    },
+    {
+      "type": "invite_user",
+      "language": "de",
+      "subject": "Einladung zu Ihrem ${ACCOUNT_BRAND}-Konto",
+      "title": "Einladung zu Ihrem ${ACCOUNT_BRAND}-Konto",
+      "preHeader": "Einladung zu Ihrem ${ACCOUNT_BRAND}-Konto",
+      "greeting": "Guten Tag {{.DisplayName}},",
+      "text": "Sie wurden eingeladen, ein ${ACCOUNT_BRAND}-Konto anzulegen. Bitte klicken Sie auf die Schaltfläche, um die Einrichtung abzuschließen.<br>Falls Sie keine Einladung erwartet haben, können Sie diese E-Mail ignorieren.",
+      "buttonText": "Einladung annehmen"
+    },
+    {
+      "type": "invite_user",
+      "language": "en",
+      "subject": "Invitation to your ${ACCOUNT_BRAND} account",
+      "title": "Invitation to your ${ACCOUNT_BRAND} account",
+      "preHeader": "Invitation to your ${ACCOUNT_BRAND} account",
+      "greeting": "Hello {{.DisplayName}},",
+      "text": "You have been invited to create your ${ACCOUNT_BRAND} account. Please click the button to complete the setup.<br>If you did not expect an invitation, you can ignore this email.",
+      "buttonText": "Accept invitation"
+    },
+    {
+      "type": "domainclaimed",
+      "language": "de",
+      "subject": "Ihr Benutzername für Ihr ${ACCOUNT_BRAND}-Konto ändert sich",
+      "title": "Neue E-Mail-Adresse erforderlich",
+      "preHeader": "Ihr Benutzername für Ihr ${ACCOUNT_BRAND}-Konto ändert sich",
+      "greeting": "Guten Tag {{.DisplayName}},",
+      "text": "Die Domain {{.Domain}} gehört jetzt zu einer Organisation, der Ihr Konto {{.Username}} nicht angehört. Bitte hinterlegen Sie bei der nächsten Anmeldung eine neue E-Mail-Adresse. Bis dahin melden Sie sich mit dem vorläufigen Benutzernamen <strong>{{.TempUsername}}</strong> an.",
+      "buttonText": "Zur Anmeldung"
+    },
+    {
+      "type": "domainclaimed",
+      "language": "en",
+      "subject": "The username of your ${ACCOUNT_BRAND} account is changing",
+      "title": "New email address required",
+      "preHeader": "The username of your ${ACCOUNT_BRAND} account is changing",
+      "greeting": "Hello {{.DisplayName}},",
+      "text": "The domain {{.Domain}} now belongs to an organization your account {{.Username}} is not part of. Please add a new email address at your next sign-in. Until then, sign in with the temporary username <strong>{{.TempUsername}}</strong>.",
+      "buttonText": "Go to sign-in"
+    }
+  ]
+}

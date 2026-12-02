@@ -1,0 +1,140 @@
+name: Renovate
+
+# Self-hosted Renovate for every GitHub account listed in the matrix below.
+# One GitHub App, installed on each account; each matrix job mints a token
+# scoped to that account's installation, so one job's token never reaches
+# another account's repositories.
+
+on:
+  schedule:
+    # Every 8 hours. A private repo has 2,000 Actions minutes a month on the
+    # free plan; three accounts at roughly 3 minutes each, three times a day,
+    # stays well inside it. Raise the frequency only after checking usage.
+    - cron: "17 */8 * * *"
+  workflow_dispatch:
+    inputs:
+      dryRun:
+        description: "Dry run: report what would change, write nothing"
+        type: boolean
+        default: false
+      logLevel:
+        description: "Console log level"
+        type: choice
+        default: info
+        options: [info, debug]
+      repoCache:
+        description: "Repository cache"
+        type: choice
+        default: enabled
+        options: [enabled, reset, disabled]
+  # Changes to the runner's own config are checked by a dry run before they land.
+  pull_request:
+    paths:
+      - ".github/workflows/renovate.yml"
+      - "config.json"
+
+env:
+  RENOVATE_VERSION: <renovate-version> # renovate: datasource=docker depName=renovate/renovate
+  # Renovate's own dir inside the container; choosing a different one runs
+  # into permission problems.
+  cache_dir: /tmp/renovate/cache/renovate/repository
+
+permissions:
+  contents: read
+
+jobs:
+  renovate:
+    name: Renovate ${{ matrix.owner }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # One account failing must not stop the others.
+      fail-fast: false
+      matrix:
+        # Each owner needs the GitHub App installed. To hand an account over to
+        # a runner of its own, remove it here in the same change.
+        owner:
+          - <account-1>
+          - <account-2>
+    concurrency:
+      group: renovate-${{ matrix.owner }}
+      cancel-in-progress: false
+    steps:
+      # Pin every action to a full commit SHA; helpers:pinGitHubActionDigests
+      # in renovate.json keeps the pins current.
+      - name: Checkout
+        uses: actions/checkout@<sha> # <version>
+
+      # A pull request's dry run runs a Renovate version nobody has reviewed
+      # yet (its own update, possibly automerged), so it gets a read-only
+      # token. An empty permission input means "not narrowed": scheduled and
+      # manual runs get the installation's full permissions.
+      - name: Mint an installation token for ${{ matrix.owner }}
+        id: token
+        uses: actions/create-github-app-token@<sha> # v3.x — takes client-id, not app-id
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          owner: ${{ matrix.owner }}
+          permission-contents: ${{ github.event_name == 'pull_request' && 'read' || '' }}
+          permission-pull-requests: ${{ github.event_name == 'pull_request' && 'read' || '' }}
+          permission-issues: ${{ github.event_name == 'pull_request' && 'read' || '' }}
+          permission-statuses: ${{ github.event_name == 'pull_request' && 'read' || '' }}
+          permission-checks: ${{ github.event_name == 'pull_request' && 'read' || '' }}
+          permission-administration: ${{ github.event_name == 'pull_request' && 'read' || '' }}
+          permission-vulnerability-alerts: ${{ github.event_name == 'pull_request' && 'read' || '' }}
+          permission-members: ${{ github.event_name == 'pull_request' && 'read' || '' }}
+
+      # Renovate needs the bot's login and commit identity. Both derive from
+      # the app slug; the numeric user id makes the noreply address GitHub
+      # attributes to the bot.
+      - name: Resolve the bot identity
+        id: bot
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          SLUG: ${{ steps.token.outputs.app-slug }}
+        run: |
+          id=$(gh api "/users/${SLUG}%5Bbot%5D" --jq .id)
+          echo "username=${SLUG}[bot]" >> "$GITHUB_OUTPUT"
+          echo "author=${SLUG}[bot] <${id}+${SLUG}[bot]@users.noreply.github.com>" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the repository cache
+        id: cache-restore
+        if: inputs.repoCache != 'disabled' && inputs.repoCache != 'reset'
+        uses: actions/cache/restore@<sha> # <version>
+        with:
+          path: ${{ env.cache_dir }}
+          key: renovate-${{ matrix.owner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            renovate-${{ matrix.owner }}-
+
+      # The runner restores the files; Renovate reads them in its container as
+      # user 12021.
+      - name: Fix the restored cache's ownership
+        if: steps.cache-restore.outputs.cache-matched-key != ''
+        run: sudo chown -R 12021:0 /tmp/renovate/
+
+      # Set only when wanted: an empty RENOVATE_DRY_RUN is not a valid value.
+      - name: Select a dry run
+        if: github.event_name == 'pull_request' || inputs.dryRun
+        run: echo "RENOVATE_DRY_RUN=full" >> "$GITHUB_ENV"
+
+      - name: Run Renovate
+        uses: renovatebot/github-action@<sha> # <version>
+        with:
+          configurationFile: config.json
+          token: ${{ steps.token.outputs.token }}
+          renovate-version: ${{ env.RENOVATE_VERSION }}
+        env:
+          RENOVATE_AUTODISCOVER_FILTER: ${{ matrix.owner }}/*
+          RENOVATE_USERNAME: ${{ steps.bot.outputs.username }}
+          RENOVATE_GIT_AUTHOR: ${{ steps.bot.outputs.author }}
+          RENOVATE_REPOSITORY_CACHE: ${{ inputs.repoCache == 'disabled' && 'disabled' || 'enabled' }}
+          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
+
+      - name: Save the repository cache
+        if: always() && inputs.repoCache != 'disabled' && steps.cache-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@<sha> # <version>
+        with:
+          path: ${{ env.cache_dir }}
+          key: renovate-${{ matrix.owner }}-${{ github.run_id }}-${{ github.run_attempt }}

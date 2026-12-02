@@ -1,0 +1,79 @@
+name: Run static checks
+
+env:
+  # Enable colored output
+  PY_COLORS: 1
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "uv.lock"
+      - "pyproject.toml"
+      - ".github/workflows/**"
+
+  # Run on all pull requests because these checks are required and will block merges otherwise
+  pull_request:
+
+  workflow_dispatch:
+
+  # Called by publish.yml, which uploads only when this workflow passes
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  static_checks:
+    name: Static checks
+    # The first run on a cold cache builds gitleaks and syncs the project
+    timeout-minutes: 5
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      # The gitleaks hook scans staged changes and finds nothing in a CI checkout, so the
+      # tree is scanned here, before any step adds files to it. Allowlists live in
+      # .gitleaks.toml. To switch the scan off, set the repository or organization
+      # variable SKIP_SECRET_SCAN to `true` (`gh variable set SKIP_SECRET_SCAN --body true`).
+      # A finding does not stop the job here: the steps below still run, and the last
+      # step fails the job, so one run reports the scan and the hooks.
+      - name: Scan the tree for secrets
+        id: secret_scan
+        if: vars.SKIP_SECRET_SCAN != 'true'
+        continue-on-error: true
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        with:
+          args: dir . --redact --no-banner
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Check lockfile is up to date
+        run: |
+          if ! uv lock --check; then
+            echo "❌ Lockfile is out of date!"
+            echo "To update the lockfile, run 'uv lock'."
+            exit 1
+          fi
+          echo "✅ Lockfile is up to date"
+
+      # Installs prek and runs `prek run --all-files` on .pre-commit-config.yaml.
+      # Local hooks such as `uv run ty check` use the environment synced above.
+      - name: Run git hooks
+        uses: j178/prek-action@44924fe9ef4a6f88253c4b6b1bf11c689d3ce53d # v3.1.0
+
+      - name: Fail on secrets found
+        if: ${{ !cancelled() && steps.secret_scan.outcome == 'failure' }}
+        run: |
+          echo "::error::The secret scan found secrets in the tree; see the step 'Scan the tree for secrets'."
+          exit 1

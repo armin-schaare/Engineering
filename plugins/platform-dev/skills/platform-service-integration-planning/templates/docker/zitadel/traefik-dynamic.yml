@@ -1,0 +1,85 @@
+# Dynamic Traefik configuration for the local ZITADEL stack (routing + TLS).
+# Loaded by the zitadel-proxy via --providers.file.
+#
+# Part of the `platform-service-integration-planning` skill. Copy this file into your repo
+# at docker/zitadel/traefik-dynamic.yml. The cert.pem / key.pem it points at are generated
+# by scripts/zitadel-gen-cert.sh into the same docker/zitadel/ folder (git-ignore *.pem).
+#
+# WHY THE ROUTERS ARE HERE AND NOT ON CONTAINER LABELS
+# ----------------------------------------------------
+# Traefik's docker provider needs the Docker socket inside the container. Under ROOTLESS
+# Docker that socket is not at /var/run/docker.sock but at $XDG_RUNTIME_DIR/docker.sock, so
+# the usual bind mount points at nothing — and a bind mount whose source does not exist makes
+# the daemon create a DIRECTORY in its place. The provider then fails on every retry and NOT
+# ONE router is registered.
+#
+# The only symptom is Traefik's own `404 page not found` on every path, including `/`. Three
+# layers up it surfaces as an OIDC client that cannot fetch /.well-known/openid-configuration
+# and a token mint reporting `404`, both of which read as a ZITADEL misconfiguration. Hours
+# have been lost to this.
+#
+# The topology here is fixed — two backends, four routers — so it never needed service
+# discovery in the first place. Declaring it in this file works identically on Docker Desktop,
+# rootful and rootless Docker, and lets the proxy drop the socket mount (and with it its
+# Docker privileges) entirely.
+http:
+  routers:
+    # Order = priority, descending. Without explicit priorities Traefik sorts by rule length,
+    # which would pull the negations below to the front unintentionally.
+    zitadel-root: # `/` -> login UI (the ZITADEL API has nothing there)
+      rule: Host(`zitadel.localtest.me`) && Path(`/`)
+      priority: 400
+      entryPoints: [websecure]
+      tls: {}
+      middlewares: [zitadel-root-rewrite]
+      service: zitadel-login
+    zitadel-login:
+      rule: Host(`zitadel.localtest.me`) && PathPrefix(`/ui/v2/login`)
+      priority: 250
+      entryPoints: [websecure]
+      tls: {}
+      service: zitadel-login
+    zitadel-api-alias: # /api/... -> API without the prefix
+      rule: Host(`zitadel.localtest.me`) && PathPrefix(`/api`)
+      priority: 200
+      entryPoints: [websecure]
+      tls: {}
+      middlewares: [zitadel-strip-api]
+      service: zitadel-api
+    zitadel-canonical: # everything else -> API (/.well-known/..., /oauth/v2/token, /oidc/...)
+      rule: Host(`zitadel.localtest.me`) && !PathPrefix(`/ui/v2/login`) && !PathPrefix(`/api`) && !Path(`/`)
+      priority: 100
+      entryPoints: [websecure]
+      tls: {}
+      service: zitadel-api
+
+  middlewares:
+    zitadel-strip-api:
+      stripPrefix:
+        prefixes: [/api]
+    zitadel-root-rewrite:
+      replacePath:
+        path: /ui/v2/login/
+
+  services:
+    zitadel-api:
+      loadBalancer:
+        servers:
+          # h2c: ZITADEL speaks cleartext HTTP/2 internally; TLS terminates at the proxy.
+          - url: h2c://zitadel-api:8080
+    zitadel-login:
+      loadBalancer:
+        servers:
+          - url: http://zitadel-login:3000
+
+# Serves the self-signed certificate as the default certificate, so all HTTPS routers on
+# zitadel.localtest.me use it.
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/certs/cert.pem
+        keyFile: /etc/traefik/certs/key.pem
+  certificates:
+    - certFile: /etc/traefik/certs/cert.pem
+      keyFile: /etc/traefik/certs/key.pem

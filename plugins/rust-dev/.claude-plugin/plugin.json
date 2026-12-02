@@ -1,0 +1,16 @@
+{
+  "name": "rust-dev",
+  "description": "Maintain a Rust ecosystem — cascading CI image, toolchain, advisory and dependency refreshes across shared crates.",
+  "author": {
+    "name": "Stephan Eberle"
+  },
+  "keywords": [
+    "rust",
+    "ci",
+    "dependencies",
+    "security"
+  ],
+  "dependencies": [
+    "dev-essentials"
+  ]
+}

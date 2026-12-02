@@ -1,0 +1,45 @@
+# Becomes .github/workflows/lint-lockfile.yml, with check-lockfile-downgrades.mjs copied to
+# scripts/. Or add the job to the repository's existing pull_request workflow.
+#
+# Fails when the pull request's lockfiles resolve a dependency lower than its base branch does,
+# which is what keeping one side of a lockfile conflict does (renovate-knowledge → A lockfile
+# conflict resolved by keeping one side reverts merged updates). It checks the merge GitHub
+# prepares for the pull request against the base branch, so a lockfile broken by that merge
+# fails here, before the merge; GitLab's MR pipelines see only the source branch. Lock file
+# maintenance re-resolves every transitive dependency, so only its direct dependencies are
+# checked. A commit trailer "Lockfile-Downgrade: intended" lets the downgrades of every commit in
+# the pull request through, with the findings still printed. Needs no install: it reads the
+# lockfiles as text.
+name: Lockfile
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-lockfile:
+    runs-on: ubuntu-latest
+    env:
+      # One --lockfile per lockfile when there is more than one (a separate pnpm workspace has
+      # its own); empty checks pnpm-lock.yaml and package-lock.json at the root.
+      LOCKFILE_OPTIONS: ''
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the base branch and the branch's commits must be in the clone
+      - name: Check for dependency downgrades
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          BASE="$(git merge-base "origin/$BASE_REF" HEAD)"
+          OPTIONS="$LOCKFILE_OPTIONS"
+          case "$HEAD_REF" in renovate/lock-file-maintenance*) OPTIONS="$OPTIONS --direct-only" ;; esac
+          if git log --format='%(trailers:key=Lockfile-Downgrade,valueonly)' "$BASE..HEAD" | grep -qix 'intended'; then
+            node scripts/check-lockfile-downgrades.mjs "$BASE" $OPTIONS || [ $? -eq 1 ]
+            echo "Downgrades let through: a commit carries 'Lockfile-Downgrade: intended'."
+          else
+            node scripts/check-lockfile-downgrades.mjs "$BASE" $OPTIONS
+          fi

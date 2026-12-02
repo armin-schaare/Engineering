@@ -1,0 +1,18 @@
+{
+  "name": "agentic-dev",
+  "description": "Agentic maintenance — backlog triage, parallel worker dispatch and round close-out in the maintainer's judgment, Renovate merge sweeps, and audits that surface workflows worth automating.",
+  "author": {
+    "name": "Stephan Eberle"
+  },
+  "keywords": [
+    "maintainer",
+    "triage",
+    "agents",
+    "renovate",
+    "automation"
+  ],
+  "dependencies": [
+    "dev-essentials",
+    "git-essentials@general"
+  ]
+}

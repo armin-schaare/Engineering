@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "lettermint": {
+      "type": "http",
+      "url": "https://api.lettermint.co/mcp"
+    },
+    "zitadel": {
+      "command": "zitadel-mcp"
+    }
+  }
+}

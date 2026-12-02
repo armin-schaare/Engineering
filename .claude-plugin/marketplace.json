@@ -1,0 +1,51 @@
+{
+  "name": "development",
+  "owner": {
+    "name": "dev-catalysts"
+  },
+  "plugins": [
+    {
+      "name": "agentic-dev",
+      "description": "Agentic maintenance — backlog triage, parallel worker dispatch and round close-out in the maintainer's judgment, Renovate merge sweeps, and audits that surface workflows worth automating.",
+      "source": "./plugins/agentic-dev"
+    },
+    {
+      "name": "aws-deploy",
+      "description": "Scaffold and review EKS workloads deployed with AWS CDK — workload manifests, Flux, External Secrets, IRSA, SSM parameters and CI wiring.",
+      "source": "./plugins/aws-deploy"
+    },
+    {
+      "name": "dev-essentials",
+      "description": "Developer essentials that are useful on their own and that other plugins may build on — a self-hosted Renovate runner with repository onboarding and config audits, and live third-party API docs.",
+      "source": "./plugins/dev-essentials"
+    },
+    {
+      "name": "dev-machine-gears",
+      "description": "Keep a developer workstation in shape — Docker without Docker Desktop on Windows/WSL2, PowerShell launchers for Compose stacks, disk-space reclaim, and a baseline Python/uv setup.",
+      "source": "./plugins/dev-machine-gears"
+    },
+    {
+      "name": "platform-dev",
+      "description": "Plan, scaffold and review itemis Platform Service integrations — OIDC and service-to-service auth, the generated client SDK, permissions, and subscriptions.",
+      "source": "./plugins/platform-dev"
+    },
+    {
+      "name": "python-dev",
+      "description": "Python application, library and MCP server development — project scaffold, baseline audit, and refactor verification.",
+      "source": "./plugins/python-dev"
+    },
+    {
+      "name": "rust-dev",
+      "description": "Maintain a Rust ecosystem — cascading CI image, toolchain, advisory and dependency refreshes across shared crates.",
+      "source": "./plugins/rust-dev"
+    },
+    {
+      "name": "sovereign-deploy",
+      "description": "Deploy to European sovereign infrastructure — STACKIT (Postgres Flex, Object Storage, Vault), Cloud Foundry apps, services, domains and user onboarding, bunny.net static sites, custom-domain DNS, and the bundled ZITADEL admin MCP.",
+      "source": "./plugins/sovereign-deploy"
+    }
+  ],
+  "allowCrossMarketplaceDependenciesOn": [
+    "general"
+  ]
+}

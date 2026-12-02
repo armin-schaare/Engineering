@@ -1,0 +1,115 @@
+[project]
+name = "[distribution-name]"
+dynamic = ["version"]
+description = "[One-sentence description]"
+readme = "README.md"
+authors = [
+    { name = "[Author]", email = "[author-email]" }
+]
+# [LICENSE: proprietary] For an open-source project: license = "MIT" (or another
+# SPDX identifier), the matching "License :: OSI Approved :: ..." classifier
+# gone, and no "Private :: Do Not Upload".
+license = { text = "Proprietary" }
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: Other/Proprietary License",
+    # Makes PyPI reject any upload of this closed-source package.
+    "Private :: Do Not Upload",
+    "Programming Language :: Python :: 3",
+    # One line per supported minor version, from the requires-python floor up
+    "Programming Language :: Python :: [PYTHON_MIN_VERSION]",
+]
+requires-python = ">=[PYTHON_MIN_VERSION]"
+# Every dependency carries a floor (name>=X.Y), never a bare name: the floor is
+# what run-tests-lowest.yml tests.
+dependencies = []
+
+# [KIND: application, MCP server] Omit the table for a library.
+[project.scripts]
+# Application: "[package].cli:main". MCP server: "[package].__main__:main".
+[command] = "[package].cli:main"
+
+[dependency-groups]
+dev = [
+    "prek",
+    "ruff",
+    "ty",
+]
+test = [
+    "pytest>=8.2.0",
+    # [OPTIONAL] Only with async code under test; goes with asyncio_mode below
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=4.0.0",
+    "pytest-timeout>=2.0.0",
+]
+
+[build-system]
+requires = ["hatchling", "uv-dynamic-versioning"]
+build-backend = "hatchling.build"
+
+# The version comes from the latest git tag (v1.2.3 -> 1.2.3); between tags it
+# is a development version, and without any tag the fallback.
+[tool.uv-dynamic-versioning]
+enable = true
+vcs = "git"
+style = "pep440"
+fallback-version = "0.0.0"
+
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.hatch.build.targets.wheel]
+sources = ["src"]
+exclude = [
+    "*.log"
+]
+
+[tool.hatch.build.targets.sdist]
+sources = ["src"]
+exclude = [
+    "*.log"
+]
+
+[tool.uv]
+default-groups = ["dev", "test"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = ["I", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401", "I001", "RUF013"]
+
+[tool.codespell]
+skip = "*.lock,pyproject.toml"
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+# [OPTIONAL] Only with pytest-asyncio in the test group
+asyncio_mode = "auto"
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--cov=[package]",
+    "--cov-report=term-missing",
+    "--cov-report=html",
+]
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["tests/*", "**/__pycache__/*"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]

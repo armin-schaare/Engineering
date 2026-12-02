@@ -1,0 +1,40 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+
+  "extends": ["config:recommended", ":approveMajorUpdates"],
+
+  "timezone": "Europe/Berlin",
+  "schedule": ["* 0-7 * * 1"],
+  "prHourlyLimit": 0,
+
+  "minimumReleaseAge": "3 days",
+
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": { "automerge": true },
+
+  "packageRules": [
+    {
+      "description": "This pipeline holds a token that writes to every project of the group. Every image it runs is pinned by digest, so a moved or re-pointed tag cannot change what runs.",
+      "matchManagers": ["gitlabci"],
+      "pinDigests": true,
+      "automerge": false
+    },
+    {
+      "description": "A new digest under an unchanged tag has no release timestamp, so the release age would hold it forever instead of letting it reach review.",
+      "matchUpdateTypes": ["digest"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Renovate updates itself Tuesday to Friday, outside the Monday window in which this runner opens every other project's batch: a release that breaks the runner then shows on a quiet day instead of failing the rest of Monday's runs.",
+      "matchPackageNames": ["renovate/renovate"],
+      "schedule": ["* 0-7 * * 2-5"]
+    },
+    {
+      "description": "Minor and patch releases of Renovate merge on their own, as merge requests whose dry-run job must pass. Digest updates are excluded: a new digest under an unchanged tag is the re-pointed tag the pinning exists to catch, so it waits for review.",
+      "matchPackageNames": ["renovate/renovate"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
+      "automergeType": "pr"
+    }
+  ]
+}

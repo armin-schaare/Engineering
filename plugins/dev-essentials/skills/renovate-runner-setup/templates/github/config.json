@@ -1,0 +1,12 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-global-schema.json",
+  "platform": "github",
+  "autodiscover": true,
+  "onboarding": false,
+  "requireConfig": "required",
+  "optimizeForDisabled": true,
+  "platformCommit": "enabled",
+  "platformAutomerge": false,
+  "printConfig": true,
+  "dockerMaxPages": 10
+}

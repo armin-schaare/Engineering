@@ -1,0 +1,19 @@
+{
+  "name": "python-dev",
+  "description": "Python application, library and MCP server development — project scaffold, baseline audit, and refactor verification.",
+  "author": {
+    "name": "Stephan Eberle"
+  },
+  "keywords": [
+    "python",
+    "uv",
+    "mcp",
+    "scaffold",
+    "audit",
+    "refactoring"
+  ],
+  "dependencies": [
+    "dev-essentials",
+    "git-essentials@general"
+  ]
+}

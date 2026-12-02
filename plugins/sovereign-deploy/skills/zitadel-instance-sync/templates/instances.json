@@ -1,0 +1,61 @@
+{
+  "$comment": "Desired state of one family of ZITADEL instances (e.g. preview + live), applied by the zitadel-instance-sync skill. Lives in the repo that operates the instances, next to its assets/ folder. Paths are relative to this file. No secrets: SMTP credentials are named by credsDir/credsProfile and read by the MCP from ~/.secrets.",
+  "accountBrand": "${ACCOUNT_BRAND}",
+  "supportContact": "${SUPPORT_CONTACT}",
+  "languages": ["de", "en"],
+  "levels": ["instance", "organization"],
+  "instances": [
+    {
+      "name": "${PREVIEW_INSTANCE}",
+      "stage": "preview",
+      "overrides": {}
+    },
+    {
+      "name": "${LIVE_INSTANCE}",
+      "stage": "live",
+      "overrides": {}
+    }
+  ],
+  "smtp": {
+    "description": "${SMTP_DESCRIPTION}",
+    "credsDir": "${SMTP_PROVIDER_DIR}",
+    "credsProfile": "${SMTP_PROFILE}"
+  },
+  "loginPolicy": {
+    "allowRegister": true
+  },
+  "loginTexts": {
+    "template": "zitadel-knowledge:templates/login-texts.json",
+    "extra": {}
+  },
+  "messageTexts": {
+    "template": "zitadel-knowledge:templates/message-texts.json",
+    "extra": []
+  },
+  "branding": {
+    "themeMode": "THEME_MODE_AUTO",
+    "colors": {
+      "primaryColor": "#5469d4",
+      "backgroundColor": "#fafafa",
+      "warnColor": "#cd3d56",
+      "fontColor": "#000000",
+      "primaryColorDark": "#2073c4",
+      "backgroundColorDark": "#111827",
+      "warnColorDark": "#ff3b5b",
+      "fontColorDark": "#ffffff"
+    },
+    "assets": {
+      "logo": { "light": "assets/logo.png", "dark": "assets/logo.png" },
+      "icon": { "light": "assets/icon.png", "dark": "assets/icon.png" }
+    }
+  },
+  "projects": [
+    {
+      "name": "platform-service",
+      "roles": [
+        { "key": "platform/admin", "displayName": "Platform admin" },
+        { "key": "platform/service-account", "displayName": "Platform service account" }
+      ]
+    }
+  ]
+}

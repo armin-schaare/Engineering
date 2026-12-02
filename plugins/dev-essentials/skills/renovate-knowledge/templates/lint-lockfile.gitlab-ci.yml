@@ -1,0 +1,56 @@
+# Merge into .gitlab-ci.yml, with check-lockfile-downgrades.mjs copied to scripts/. Adjust the
+# stage, the tags and the image to the pipeline's own; the job needs Node and git, nothing else.
+#
+# Fails when the branch's lockfiles resolve a dependency lower than its base does, which is what
+# keeping one side of a lockfile conflict does (renovate-knowledge → A lockfile conflict resolved
+# by keeping one side reverts merged updates). The base is the MR's diff base in an MR pipeline
+# and the merge-base with the base branch on a branch pipeline. An MR pipeline checks the source
+# branch, not the merge GitLab makes of it, and that merge can break a lockfile both sides of
+# which read fine (a key duplicated in one service, 2026-11). So the job also runs on
+# the base branch itself, against the commit before the push: it cannot stop that merge, but
+# fails the pipeline that deploys it. Lock file maintenance re-resolves every transitive
+# dependency, so only its direct dependencies are checked. A commit trailer
+# "Lockfile-Downgrade: intended" lets the downgrades of every commit in the checked range
+# through, with the findings still printed. Needs no install: it reads the lockfiles as text.
+lint:lockfile:
+  image: node:22
+  stage: test
+  needs: []
+  variables:
+    GIT_DEPTH: 0 # the diff base, the merge-base and the commit before a push must be in the clone
+    # The branch feature branches start from. Where that is not the default branch (develop),
+    # name it here and in the second rule below, which cannot expand a nested variable.
+    LOCKFILE_BASE_BRANCH: $CI_DEFAULT_BRANCH
+    # One --lockfile per lockfile when there is more than one (a separate pnpm workspace has its
+    # own); empty checks pnpm-lock.yaml and package-lock.json at the root.
+    LOCKFILE_OPTIONS: ''
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" || $CI_COMMIT_TAG
+      when: never
+    - if: $CI_MERGE_REQUEST_DIFF_BASE_SHA == null && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables:
+        LOCKFILE_ON_BASE: 'true'
+    - when: on_success
+  script:
+    - |
+      if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
+        BASE="$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+      elif [ -n "$LOCKFILE_ON_BASE" ]; then
+        BASE="$CI_COMMIT_BEFORE_SHA"
+        git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE="$(git rev-parse HEAD^1)"
+      else
+        git fetch --quiet --no-tags origin "+refs/heads/$LOCKFILE_BASE_BRANCH:refs/remotes/origin/$LOCKFILE_BASE_BRANCH"
+        BASE="$(git merge-base "origin/$LOCKFILE_BASE_BRANCH" HEAD)"
+      fi
+      BRANCH="${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-$CI_COMMIT_REF_NAME}"
+      OPTIONS="$LOCKFILE_OPTIONS"
+      case "$BRANCH" in renovate/lock-file-maintenance*) OPTIONS="$OPTIONS --direct-only" ;; esac
+      if [ -n "$LOCKFILE_ON_BASE" ] && git log --format=%s "$BASE..HEAD" | grep -qi 'lock file maintenance'; then
+        OPTIONS="$OPTIONS --direct-only"
+      fi
+      if git log --format='%(trailers:key=Lockfile-Downgrade,valueonly)' "$BASE..HEAD" | grep -qix 'intended'; then
+        node scripts/check-lockfile-downgrades.mjs "$BASE" $OPTIONS || [ $? -eq 1 ]
+        echo "Downgrades let through: a commit in $BASE..HEAD carries 'Lockfile-Downgrade: intended'."
+      else
+        node scripts/check-lockfile-downgrades.mjs "$BASE" $OPTIONS
+      fi

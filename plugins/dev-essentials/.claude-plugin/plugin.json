@@ -1,0 +1,15 @@
+{
+  "name": "dev-essentials",
+  "description": "Developer essentials that are useful on their own and that other plugins may build on — a self-hosted Renovate runner with repository onboarding and config audits, and live third-party API docs.",
+  "author": {
+    "name": "Stephan Eberle"
+  },
+  "keywords": [
+    "renovate",
+    "dependency-updates",
+    "api-docs"
+  ],
+  "dependencies": [
+    "git-essentials@general"
+  ]
+}

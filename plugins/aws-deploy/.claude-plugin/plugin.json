@@ -1,0 +1,17 @@
+{
+  "name": "aws-deploy",
+  "description": "Scaffold and review EKS workloads deployed with AWS CDK — workload manifests, Flux, External Secrets, IRSA, SSM parameters and CI wiring.",
+  "author": {
+    "name": "Stephan Eberle"
+  },
+  "keywords": [
+    "aws",
+    "eks",
+    "cdk",
+    "kubernetes",
+    "flux"
+  ],
+  "dependencies": [
+    "dev-essentials"
+  ]
+}

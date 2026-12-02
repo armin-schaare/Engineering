@@ -1,0 +1,31 @@
+  # The Python hooks, from the python-project-scaffold skill. Appended under `repos:` of
+  # .pre-commit-config.yaml, below the language-neutral baseline of git-hooks-setup.
+
+  # pyproject.toml against the packaging schemas.
+  - repo: https://github.com/abravalheri/validate-pyproject
+    rev: v0.27
+    hooks:
+      - id: validate-pyproject
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      # The linter. --exit-non-zero-on-fix fails the commit when a fix was applied, so
+      # the fixed file gets staged and reviewed instead of slipping in unseen.
+      - id: ruff-check
+        args: [--fix, --exit-non-zero-on-fix]
+      # The formatter.
+      - id: ruff-format
+
+  # ty needs the project's own environment to resolve imports, so it runs through uv
+  # instead of an isolated hook environment. CI syncs the project before prek runs.
+  - repo: local
+    hooks:
+      - id: ty
+        name: ty check
+        entry: uv run ty check
+        language: system
+        types: [python]
+        files: ^src/|^tests/
+        pass_filenames: false
+        require_serial: true

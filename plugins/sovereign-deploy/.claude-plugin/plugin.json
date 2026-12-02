@@ -1,0 +1,18 @@
+{
+  "name": "sovereign-deploy",
+  "description": "Deploy to European sovereign infrastructure — STACKIT (Postgres Flex, Object Storage, Vault), Cloud Foundry apps, services, domains and user onboarding, bunny.net static sites, custom-domain DNS, and the bundled ZITADEL admin MCP.",
+  "author": {
+    "name": "Stephan Eberle"
+  },
+  "keywords": [
+    "stackit",
+    "cloud-foundry",
+    "bunny",
+    "dns",
+    "zitadel",
+    "sovereign-cloud"
+  ],
+  "dependencies": [
+    "dev-essentials"
+  ]
+}

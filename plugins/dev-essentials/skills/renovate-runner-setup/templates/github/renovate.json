@@ -1,0 +1,48 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+
+  "extends": ["config:recommended", ":approveMajorUpdates", "helpers:pinGitHubActionDigests"],
+
+  "timezone": "Europe/Berlin",
+  "schedule": ["* 0-9 * * 1"],
+  "prHourlyLimit": 0,
+
+  "minimumReleaseAge": "3 days",
+
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Renovate version pinned in the workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/renovate\\.yml$/"],
+      "matchStrings": [
+        "RENOVATE_VERSION: (?<currentValue>\\S+) # renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)"
+      ]
+    }
+  ],
+
+  "packageRules": [
+    {
+      "description": "A new SHA under an unchanged tag has no release timestamp, so the release age would hold it forever instead of letting it reach review.",
+      "matchUpdateTypes": ["digest"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Renovate and its Action update Tuesday to Friday, outside the Monday window in which this runner opens every other repository's batch: a release that breaks the runner then shows on a quiet day instead of failing the rest of Monday's runs.",
+      "matchPackageNames": ["renovate/renovate", "renovatebot/github-action"],
+      "schedule": ["* 0-9 * * 2-5"]
+    },
+    {
+      "description": "This workflow holds a private key that reaches every account it serves. A release only lands once it is three days old, giving a compromised one time to be pulled, and only as a pull request whose dry-run check must pass. Digest updates are excluded: a new SHA under an unchanged tag is the re-pointed tag the pinning exists to catch, so it waits for review.",
+      "matchPackageNames": ["renovate/renovate", "renovatebot/github-action"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
+      "description": "Every other action this workflow runs also receives the token: pinned by digest, reviewed by hand.",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["!renovatebot/github-action"],
+      "automerge": false
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv/
+
+# Test and coverage output
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Logs
+*.log
+
+# Local settings and secrets
+.env*
+!.env.example
+.claude/settings.local.json

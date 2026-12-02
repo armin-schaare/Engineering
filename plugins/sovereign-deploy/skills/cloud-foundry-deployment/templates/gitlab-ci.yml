@@ -1,0 +1,107 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  CF_API: https://api.<your-cf-provider> # e.g. https://api.system.01.cf.eu01.stackit.cloud
+  CF_ORG: <your-cf-org>
+  CF_SPACE_LIVE: <your-app>-live
+  CF_SPACE_PREVIEW: <your-app>-preview
+
+# ---------------------------------------------------------------------------
+# Avoid duplicate pipelines — run branch-push pipelines ONLY, never detached
+# merge-request pipelines (merge trains excepted). This is robust because it
+# never relies on $CI_OPEN_MERGE_REQUESTS, which is empty on the push that
+# precedes (or creates) the MR — the classic case where a branch pipeline and
+# an MR pipeline both run for the same commit. The branch pipeline still shows
+# in the MR widget, so merge-blocking on a green pipeline is unaffected.
+#
+# Keep this even if you later add merge_request_event rules to jobs: without it,
+# opting a job into MR pipelines re-introduces the duplicate. If you instead want
+# MR-only pipelines (e.g. to read $CI_MERGE_REQUEST_* in a job), flip the model
+# here rather than mixing the two.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event" || $CI_MERGE_REQUEST_EVENT_TYPE == "merge_train"
+    - when: never
+
+# ---------------------------------------------------------------------------
+# Build
+# <app-dir> is the directory containing the Next.js app (e.g. "demo" for a
+# monorepo, or "." if the app is at the repo root — drop the prefix then).
+# ---------------------------------------------------------------------------
+build:
+  stage: build
+  image: node:22-alpine                     # match your Node.js version
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - <app-dir>/node_modules/
+      - <app-dir>/.next/cache/
+  script:
+    - cd <app-dir>
+    - <package-manager> install             # e.g. npm ci / pnpm install --frozen-lockfile
+    - <package-manager> run build
+    - sh scripts/cf-prepare-standalone.sh
+  artifacts:
+    paths:
+      - <app-dir>/.next/standalone/
+    expire_in: 1 hour
+
+# ---------------------------------------------------------------------------
+# Shared deploy template
+# Each job sets CF_SPACE, CF_SA_USERNAME, and CF_SA_PASSWORD via variables.
+# The _LIVE / _PREVIEW credentials are created by setup-cf-service-accounts.
+#
+# Secret env vars (API keys, webhook URLs, etc.) must NOT go in the manifest.
+# Store them as GitLab CI/CD project variables (CF_<SECRET_NAME>) and forward
+# them here — same pattern as CF_SA_USERNAME/PASSWORD. The deploy script
+# injects them into the app via cf set-env before starting.
+# ---------------------------------------------------------------------------
+.deploy:
+  stage: deploy
+  # Pin the CF CLI image; do not use :latest. A deploy job can stop the app before
+  # pushing, so its base image must not change underneath it. :latest also hides
+  # staleness: governmentpaas/cf-cli, a common choice, is abandoned upstream and
+  # still ships cf 8.7.1 (2023-06) behind that tag. This image is Alpine and ships
+  # neither bash nor jq - add `apk add --no-cache bash jq` to before_script if your
+  # deploy script needs them (the `sh` invocation below does not). Bump deliberately.
+  image: cloudfoundry/cli:8.18.4
+  before_script:
+    - cf api "$CF_API"
+    - cf auth "$CF_SA_USERNAME" "$CF_SA_PASSWORD"
+  script:
+    - cd <app-dir>
+    - sh scripts/cf-deploy.sh
+
+# Environments are named stage first, component second (live/app, preview/app) and stay stable.
+# A secret gets one CI/CD variable entry per stage under the same name, scoped to exactly that
+# environment, so the scope picks the stage's value. With several deployables use live/api,
+# live/ui, … the same way.
+deploy-live:
+  extends: .deploy
+  environment:
+    name: live/app
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  variables:
+    CF_SPACE: $CF_SPACE_LIVE
+    CF_SA_USERNAME: $CF_SA_USERNAME_LIVE
+    CF_SA_PASSWORD: $CF_SA_PASSWORD_LIVE
+    # CF_SLACK_WEBHOOK_URL: $CF_SLACK_WEBHOOK_URL   # add secrets here
+
+deploy-preview:
+  extends: .deploy
+  environment:
+    name: preview/app
+  # Only the integration branch deploys to preview. Deploying every feature branch into the one
+  # shared preview space makes it unstable as branches multiply (they overwrite each other's app,
+  # env and database state).
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+  variables:
+    CF_SPACE: $CF_SPACE_PREVIEW
+    CF_SA_USERNAME: $CF_SA_USERNAME_PREVIEW
+    CF_SA_PASSWORD: $CF_SA_PASSWORD_PREVIEW
+    # CF_SLACK_WEBHOOK_URL: $CF_SLACK_WEBHOOK_URL   # add secrets here
