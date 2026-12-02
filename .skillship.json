@@ -4,7 +4,12 @@
       "files": {
         ".claude-plugin/marketplace.json": {
           "ownership": "merged",
-          "sha256": "6c0778abf0dad35d289d96cfac7f8663c90e289a5820e18b20f637c5ccdd29d0"
+          "sha256": "3193165a9923786c9ae5814ef31d17336c6a62aa8d107547d8928c9e52446bab"
+        },
+        ".codespellrc": {
+          "ownership": "seeded",
+          "seeded-from": "7414862c0666d55347e1a800cbe46c6ba16f9b36",
+          "sha256": "4ee50ccadaa47a4eb1c3663cc87f25bf238caf0945208398633f61ac756408b0"
         },
         ".gitlab-ci.yml": {
           "ownership": "seeded",
@@ -18,6 +23,11 @@
           "ownership": "seeded",
           "seeded-from": "4f2c18ee1e88d45aae3ec799991fbcc8467fca57",
           "sha256": "627d8bb6be301783f005b59f7d1135aa843d4a95fa23d7a4f6eddd90a1018979"
+        },
+        ".prettierignore": {
+          "ownership": "seeded",
+          "seeded-from": "7414862c0666d55347e1a800cbe46c6ba16f9b36",
+          "sha256": "9e728c154f587df9564113e8e145142386b9a03fc9167a6299f1d0fda1c97629"
         },
         "plugins/agentic-dev/.claude-plugin/plugin.json": {
           "ownership": "owned",
@@ -1016,7 +1026,7 @@
           "sha256": "fc9059449b4c97c840fd33d876ad8344e47aee6cea95875917c269796e08220a"
         }
       },
-      "lock-digest": "sha256:7331c5adacb30bd1248aaaa7ec68b42ae4a2ffbee2cd3246d6932fb5a11f7e35",
+      "lock-digest": "sha256:f7b9e4b217db44b869246f8043bbbfab6dfb197a4b52c2135d36b3c970dbbf6d",
       "plugins": [
         "agentic-dev",
         "aws-deploy",
@@ -1027,7 +1037,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@4f2c18ee1e88d45aae3ec799991fbcc8467fca57"
+      "source": "dev-catalysts@7414862c0666d55347e1a800cbe46c6ba16f9b36"
     }
   }
 }

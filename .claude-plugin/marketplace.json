@@ -45,7 +45,5 @@
       "source": "./plugins/sovereign-deploy"
     }
   ],
-  "allowCrossMarketplaceDependenciesOn": [
-    "general"
-  ]
+  "allowCrossMarketplaceDependenciesOn": ["general"]
 }

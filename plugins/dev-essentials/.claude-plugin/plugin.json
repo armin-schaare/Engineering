@@ -4,12 +4,6 @@
   "author": {
     "name": "Stephan Eberle"
   },
-  "keywords": [
-    "renovate",
-    "dependency-updates",
-    "api-docs"
-  ],
-  "dependencies": [
-    "git-essentials@general"
-  ]
+  "keywords": ["renovate", "dependency-updates", "api-docs"],
+  "dependencies": ["git-essentials@general"]
 }

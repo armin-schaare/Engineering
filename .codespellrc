@@ -1,0 +1,8 @@
+# Settings for the codespell hook (.pre-commit-config.yaml).
+[codespell]
+# Localized ZITADEL texts: German and French translations, not English prose.
+skip = */zitadel-knowledge/templates/*-texts.json,*/zitadel-knowledge/references/*-texts.md
+# German and French words in bilingual doc templates and quoted UI labels; `anaylze` is a
+# deliberate example of a typo in the Platform Service skills; `afterAll` and `onText`
+# are identifiers.
+ignore-words-list = sie,ist,oder,alle,als,unter,vor,deine,deines,normale,lokal,lokale,klick,passt,ordner,manuell,effekt,alternativ,referenz,signatur,faktor,adresse,registre,pris,potentiel,informations,anaylze,afterall,ontext

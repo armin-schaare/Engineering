@@ -1,0 +1,5 @@
+# Templates ship verbatim into other repos, and several are fragments whose indentation
+# is where they get pasted, which a formatter would destroy.
+**/templates/**
+# Written by skillship; a reformatted lock fails `skillship lock --check`.
+distros/**/distro.lock.yaml

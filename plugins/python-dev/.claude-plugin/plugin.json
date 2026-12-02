@@ -4,16 +4,6 @@
   "author": {
     "name": "Stephan Eberle"
   },
-  "keywords": [
-    "python",
-    "uv",
-    "mcp",
-    "scaffold",
-    "audit",
-    "refactoring"
-  ],
-  "dependencies": [
-    "dev-essentials",
-    "git-essentials@general"
-  ]
+  "keywords": ["python", "uv", "mcp", "scaffold", "audit", "refactoring"],
+  "dependencies": ["dev-essentials", "git-essentials@general"]
 }

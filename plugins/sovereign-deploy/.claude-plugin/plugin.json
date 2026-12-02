@@ -12,7 +12,5 @@
     "zitadel",
     "sovereign-cloud"
   ],
-  "dependencies": [
-    "dev-essentials"
-  ]
+  "dependencies": ["dev-essentials"]
 }

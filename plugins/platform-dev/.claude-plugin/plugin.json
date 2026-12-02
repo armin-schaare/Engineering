@@ -4,14 +4,6 @@
   "author": {
     "name": "Stephan Eberle"
   },
-  "keywords": [
-    "platform-service",
-    "oidc",
-    "oauth2",
-    "zitadel",
-    "integration"
-  ],
-  "dependencies": [
-    "sovereign-deploy"
-  ]
+  "keywords": ["platform-service", "oidc", "oauth2", "zitadel", "integration"],
+  "dependencies": ["sovereign-deploy"]
 }

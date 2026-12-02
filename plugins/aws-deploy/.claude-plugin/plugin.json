@@ -4,14 +4,6 @@
   "author": {
     "name": "Stephan Eberle"
   },
-  "keywords": [
-    "aws",
-    "eks",
-    "cdk",
-    "kubernetes",
-    "flux"
-  ],
-  "dependencies": [
-    "dev-essentials"
-  ]
+  "keywords": ["aws", "eks", "cdk", "kubernetes", "flux"],
+  "dependencies": ["dev-essentials"]
 }

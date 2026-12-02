@@ -4,13 +4,6 @@
   "author": {
     "name": "Stephan Eberle"
   },
-  "keywords": [
-    "rust",
-    "ci",
-    "dependencies",
-    "security"
-  ],
-  "dependencies": [
-    "dev-essentials"
-  ]
+  "keywords": ["rust", "ci", "dependencies", "security"],
+  "dependencies": ["dev-essentials"]
 }

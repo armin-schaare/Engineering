@@ -4,15 +4,6 @@
   "author": {
     "name": "Stephan Eberle"
   },
-  "keywords": [
-    "docker",
-    "wsl2",
-    "windows",
-    "workstation",
-    "python",
-    "uv"
-  ],
-  "dependencies": [
-    "dev-essentials"
-  ]
+  "keywords": ["docker", "wsl2", "windows", "workstation", "python", "uv"],
+  "dependencies": ["dev-essentials"]
 }

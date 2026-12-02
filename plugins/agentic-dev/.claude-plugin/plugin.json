@@ -4,15 +4,6 @@
   "author": {
     "name": "Stephan Eberle"
   },
-  "keywords": [
-    "maintainer",
-    "triage",
-    "agents",
-    "renovate",
-    "automation"
-  ],
-  "dependencies": [
-    "dev-essentials",
-    "git-essentials@general"
-  ]
+  "keywords": ["maintainer", "triage", "agents", "renovate", "automation"],
+  "dependencies": ["dev-essentials", "git-essentials@general"]
 }
