@@ -102,9 +102,11 @@ Read `renovate-knowledge` → *The baseline* now and check each repository again
   holds forever because their source reports no timestamp. Download the log of the
   runner's latest scheduled run once for the whole scope (GitLab: the `renovate:schedule`
   job's `logfile` artifact; GitHub: the run's log) and list, per repository, the
-  dependencies of its `do not have a releaseTimestamp` lines. Each one without an exemption
-  by source is a difference (`renovate-knowledge` → *A source without release timestamps
-  is held forever*). *(2026-11-30: three repositories matched the baseline on paper while
+  dependencies of its `do not have a releaseTimestamp` lines. Each one is a difference: the line
+  appears only for an update that is held, so neither remedy covers it. Recommend
+  `"minimumReleaseAgeBehaviour": "timestamp-optional"`, and an exemption by source only
+  where the repository already uses those (`renovate-knowledge` → *A source without release
+  timestamps is held forever*, which compares the two). *(2026-11-30: three repositories matched the baseline on paper while
   their Nexus, quay.io, ghcr.io and digest updates had been held for a week.)*
 
 Not drift, and never reported: what is genuinely the repository's own (custom managers,
@@ -122,7 +124,7 @@ baseline wants, why, and what aligning costs (a line of config, a lockfile regen
 new CI job). Order the repositories by the most serious difference:
 
 1. Differences that cause failures or block PRs now, such as a missing npm bound behind an
-   artifact-update failure, a source without release timestamps and without an exemption
+   artifact-update failure, an update held for lack of a release timestamp
    (its updates never open, and an open digest MR never merges), or a GitLab approval rule that requires an approval while the
    config automerges without `"assignAutomerge": true`: its MRs go green and wait unseen
    (`renovate-knowledge` → *GitLab approval rules hold an automerge without telling

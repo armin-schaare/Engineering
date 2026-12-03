@@ -158,21 +158,61 @@ lock file maintenance does (below). The runner's debug log names every such depe
 `Marking N release(s) as pending, as they do not have a releaseTimestamp`; grep it per
 repository rather than waiting for an update that never comes. *(Three repositories,
 2026-11-30: a node digest MR stuck for hours, and the
-Nexus images a host rule had just made visible, held since the week before.)* So
-look at the dry run's `"packageFiles with updates"`: a dependency without
-`currentVersionTimestamp` needs an exemption, best by its source rather than by name, so a
-crate added later is covered too:
+Nexus images a host rule had just made visible, held since the week before.)* A
+**replacement update** (one package superseded by another, `@tsconfig/node24` by
+`@tsconfig/node26`) has none either, although both packages come from npmjs. In the dry
+run's `"packageFiles with updates"`, such a dependency has no `currentVersionTimestamp`.
+
+Two remedies exist, and they differ in **what decides** that the age is skipped:
+
+| | `timestamp-optional` (recommended) | Exemption by source |
+| --- | --- | --- |
+| Config | One top-level line: `"minimumReleaseAgeBehaviour": "timestamp-optional"` | One `packageRules` entry per source, with `"minimumReleaseAge": null` |
+| Decided | Per **release**, by Renovate: a release with a timestamp waits its age, one without passes | Per **dependency**, by the config's author: everything a rule matches skips the age, dated releases included |
+| A source nobody listed | Passes | Held forever, without a warning, until someone reads the debug log |
+| A source that dates only some releases (ghcr.io) | The dated ones keep their age | All of them lose it |
+| Updates that have no source to match (replacement, digest) | Covered | Each needs a rule of its own by update type |
+| Rule order | None | Must come after every rule that sets an age, or that rule sets it again (*`packageRules` order*) |
+| Upkeep | None | A new rule for each new registry |
+
+**Prefer `timestamp-optional`.** Both remedies give up the age for exactly the releases that
+have no date, since nothing can age an undated release. They differ in the failure
+that is left. A source missing from the rules is held **silently and forever**: no MR, no
+dashboard line, and security aside nothing ever arrives. Under `timestamp-optional` the
+remaining failure is a timestamp lookup that fails for a release that does have a date; that
+release then arrives up to three days early, as an MR that still has to pass its checks. The first failure hides updates, the second shows one too soon. The known
+case of the second, Docker Hub's tag listing, is closed by the runner's `dockerMaxPages: 10`
+(above). `timestamp-optional` also keeps the age wherever a date exists, which a rule by
+source cannot. One thing neither gives: a longer age set for one package (a week for `uv`)
+does not hold its undated source (the `ghcr.io/astral-sh/uv` image).
+
+```json5
+"minimumReleaseAge": "3 days",
+// Digest and replacement updates, and registries such as ghcr.io, report no release date,
+// which by default holds their updates forever; they pass without the wait instead.
+"minimumReleaseAgeBehaviour": "timestamp-optional",
+```
+
+The debug log tells the two states apart: `Marking N release(s) as pending, as they do not
+have a releaseTimestamp` before, and `N release(s) did not have a releaseTimestamp, but as
+we're running with minimumReleaseAgeBehaviour=timestamp-optional, proceeding` after. *(Renovate 45.4.0, 2026-12-03: four repositories of one runner carry the line; in
+the two that had it since 2026-11-30, nothing was pending for a missing timestamp any more.)*
+
+An **exemption by source** stays an accepted, narrower variant, for a repository that wants
+an undated release from an unknown source held rather than let through, and accepts reading
+the runner's log for new ones. Write it by source rather than by name, so a crate added
+later is covered too:
 
 ```json5
 { "matchRegistryUrls": ["https://gitlab.com/<group>/<cargo-index>"], "minimumReleaseAge": null }
 ```
 
-A container image's source is the registry prefix of its name, and a digest update is matched
-by its update type:
+A container image's source is the registry prefix of its name, and a digest or replacement
+update is matched by its update type:
 
 ```json5
 { "matchPackageNames": ["registry.example.com/**", "quay.io/**"], "minimumReleaseAge": null },
-{ "matchUpdateTypes": ["digest"], "minimumReleaseAge": null }
+{ "matchUpdateTypes": ["digest", "replacement"], "minimumReleaseAge": null }
 ```
 
 Seen in a Rust service: with the age set and no exemption, a dry run kept a
@@ -223,7 +263,7 @@ default, a schedule fix, a rule that an incident proved necessary.
 **Not part of it, and never a difference:** what is genuinely the repository's own (custom
 managers, holds, groupings, `baseBranchPatterns`), a narrower variant the baseline itself
 offers (security automerge narrowed to patches; either answer to GitLab's required
-approvals), and what the repositories file records under *Config deviations*.
+approvals; either remedy for updates without a release timestamp), and what the repositories file records under *Config deviations*.
 
 ### The config
 
@@ -256,13 +296,15 @@ a repository uses one. Item by item:
 - `lockFileMaintenance.schedule`, where lock file maintenance is on, is the same, and the
   block sets `"minimumReleaseAge": null` and, where PRs carry checks, `"automerge": true`
   (the lockfile row below).
-- `minimumReleaseAge: "3 days"` is set, and `osvVulnerabilityAlerts: true` on GitLab. Every
-  source that reports no release timestamp has an exemption by source in `packageRules`
-  (`"minimumReleaseAge": null`), or its updates stay pending forever without a warning:
-  digest updates, private registries (ktra, a Nexus Docker registry, the GitLab registry),
-  quay.io, `deb` repositories (*A source without release timestamps
-  is held forever*, which has the rules). The runner's dry run names them, in its
-  `do not have a releaseTimestamp` lines.
+- `minimumReleaseAge: "3 days"` is set, and `osvVulnerabilityAlerts: true` on GitLab. No
+  update is held for lack of a release timestamp: digest and replacement updates, private
+  registries (ktra, a Nexus Docker registry, the GitLab registry), quay.io, `deb`
+  repositories and others report none, and stay pending forever without a warning. Either
+  remedy meets this item: `"minimumReleaseAgeBehaviour": "timestamp-optional"`, the one to
+  recommend, or an exemption by source in `packageRules` (`"minimumReleaseAge": null`) for
+  every such source (*A source without release timestamps is held forever*, which compares
+  them). A repository with neither differs only once the runner's log names a dependency of
+  its own in a `do not have a releaseTimestamp` line.
 - `vulnerabilityAlerts: { automerge: true }` is set, unless narrowed to patches (the deploy-only
   row below). It takes effect only where PRs carry checks and the runner may merge
   (`renovate-runner-setup`: a Maintainer token on GitLab, `platformAutomerge: false` on a

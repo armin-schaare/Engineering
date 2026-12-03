@@ -283,11 +283,11 @@
         },
         "plugins/dev-essentials/skills/renovate-config-audit/SKILL.md": {
           "ownership": "owned",
-          "sha256": "6cb54e31ad1d90f2c9970b61672fd960990429221940fa4ba2dcbed2f5cacc11"
+          "sha256": "3b5da61c115fbfb563db2d7b3a1e945e552f0b637d7fe0043f87e60c32e2bbd3"
         },
         "plugins/dev-essentials/skills/renovate-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "69300d7b8892d10286e77f2eaf949095743cfc10f5db36cf17bd57d112f08889"
+          "sha256": "665d610ecf65c1bec931d42eaef56813113db043ff3beeff03f6ceb63ac713ee"
         },
         "plugins/dev-essentials/skills/renovate-knowledge/templates/check-lockfile-downgrades.mjs": {
           "ownership": "owned",
@@ -311,7 +311,7 @@
         },
         "plugins/dev-essentials/skills/renovate-onboarding/SKILL.md": {
           "ownership": "owned",
-          "sha256": "58783ba202a8f7e27f3a650588afd5ab1052eaa1b4d2fdd07382be119c73a6c3"
+          "sha256": "462aca6d61b4d05e26dcbe72d15dc8ff8a162bdd37d6ce617cf8dd0afbc9d1ea"
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/SKILL.md": {
           "ownership": "owned",
@@ -1026,7 +1026,7 @@
           "sha256": "fc9059449b4c97c840fd33d876ad8344e47aee6cea95875917c269796e08220a"
         }
       },
-      "lock-digest": "sha256:f7b9e4b217db44b869246f8043bbbfab6dfb197a4b52c2135d36b3c970dbbf6d",
+      "lock-digest": "sha256:cd807689369420571031f0dff849a5732d20de43c973c7c8eda53fd3b4b40fb7",
       "plugins": [
         "agentic-dev",
         "aws-deploy",
@@ -1037,7 +1037,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@7414862c0666d55347e1a800cbe46c6ba16f9b36"
+      "source": "dev-catalysts@605ee05419243a2f1ed9c6e98ec0232adfb374cf"
     }
   }
 }

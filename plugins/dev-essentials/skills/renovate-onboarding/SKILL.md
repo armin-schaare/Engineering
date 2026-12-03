@@ -232,8 +232,9 @@ this repository's owner. Instead of `disabled-no-config`, this repository must n
 **"Would ensure Dependency Dashboard"**. Anything else — not in the autodiscovered list, still
 `disabled-no-config`, a config error — is fixed before waiting for a real run. Then search the
 job's log for this repository's `do not have a releaseTimestamp` lines: each names a
-dependency the release age will hold forever, and gets its exemption by source now (the
-baseline's release-age item), not after a week of silence.
+dependency the release age will hold forever. Add
+`"minimumReleaseAgeBehaviour": "timestamp-optional"` now (the baseline's release-age item),
+not after a week of silence.
 
 After the next real run, the **Dependency Dashboard issue** must appear in the repository
 (issues must be enabled). That is the end-to-end proof: discovery, config, and write access.
