@@ -107,7 +107,7 @@
         },
         "plugins/agentic-dev/skills/maintainer-closeout/SKILL.md": {
           "ownership": "owned",
-          "sha256": "f381d8406e3ee916ba3a0a3552f3e294a47fa7ca907743387e89a7866575dbfe"
+          "sha256": "e38c5f19104640efb9b6b36275d7e53eacab51647c64c7e7c08f1a6e558535e7"
         },
         "plugins/agentic-dev/skills/maintainer-dispatch/SKILL.md": {
           "ownership": "owned",
@@ -151,7 +151,7 @@
         },
         "plugins/agentic-dev/skills/maintainer-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "7994346a6acfc2c7f2a326b3a28db27945edee0e537c8d6b821f6eebbd2e07fd"
+          "sha256": "7135bf0a4dd44a52b85e7dadc5e4b9d4c7804beb2590013beb6adf3a789596ae"
         },
         "plugins/agentic-dev/skills/maintainer-knowledge/references/calibrations/README.md": {
           "ownership": "owned",
@@ -203,7 +203,7 @@
         },
         "plugins/agentic-dev/skills/renovate-merge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "7c06c2debf21b4b58dd37434b17745877519f6feb54949b7dda07d6250984c9b"
+          "sha256": "0d2b4bb6bb93ad0df64e61a1e0acba419bac4ebb638307b8585ade266b6e5fe1"
         },
         "plugins/agentic-dev/skills/renovate-merge/references/forges/github.md": {
           "ownership": "owned",
@@ -711,7 +711,7 @@
         },
         "plugins/rust-dev/skills/rust-stack-refresh/templates/ecosystem.md": {
           "ownership": "owned",
-          "sha256": "bc0e2ed476b6962ba6b295495a2b49aa87cf47cab9169256a7e4d9f2ad580606"
+          "sha256": "bd437286523bbbc86cc2c2496c3ad04bc2385a90c22f57398e8270daf9412d5f"
         },
         "plugins/sovereign-deploy/.claude-plugin/plugin.json": {
           "ownership": "owned",
@@ -1037,7 +1037,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@63962a2bb0829bfea8918d143811b83c63b0c9a1"
+      "source": "dev-catalysts@42afb6a5d7410b0d11224aaffb5799372de3788d"
     }
   }
 }

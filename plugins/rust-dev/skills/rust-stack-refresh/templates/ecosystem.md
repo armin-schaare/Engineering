@@ -1,4 +1,4 @@
-# Ecosystem: <name>
+# Ecosystem: `<name>`
 
 <!--
 Copy to <user-data>/rust-ecosystems/<name>.md and fill in every field.

@@ -124,7 +124,7 @@ directory the session runs in, excluded from git through `.git/info/exclude`, ne
   times differ is not finished. The user should never be the one to find an unlabeled
   resolved thread.
 - **No turn ends with the file behind the state.** The rule above slips in the short turns:
-  a one-line reply to a monitor event ("!<n> merged"), a merge the user ordered in a
+  a one-line reply to a monitor event ("`!<n>` merged"), a merge the user ordered in a
   sentence, a merge a background loop made, an MR that Renovate or a colleague merged, and
   a side task (a skill edit, a commit) taken up in the middle of the sweep. Each of these
   changes the state as much as a planned merge does. So before ending any turn that changed

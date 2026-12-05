@@ -170,7 +170,7 @@ judgment (try to refute it; default to downgrading) before trusting it.
 - **8–10 items**, roughly two thirds producing code and the rest verifications and
   housekeeping. A release plan, not a coding queue.
 - One line per issue: verdict first, reason second, siblings by number ("same treatment
-  as #<n>") instead of restated reasoning.
+  as `#<n>`") instead of restated reasoning.
 - **File-scope overlap check** before dispatch: items whose implementations touch the same
   files are serialized or one is dropped from the batch. Expect shared-file conflicts in
   lockfiles, migrations, SDK regeneration, and CHANGELOG regardless — assign disjoint
