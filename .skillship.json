@@ -35,7 +35,7 @@
         },
         "plugins/agentic-dev/CONNECTORS.md": {
           "ownership": "owned",
-          "sha256": "aea39697a489a9acbfecd15fa35c0daf81dc7daa17b412e124211d1a321fba7f"
+          "sha256": "9e0f26b94bc6544e9e8d68f1eedfa02155479bdff1fa506bb6f01bb7057d1246"
         },
         "plugins/agentic-dev/README.md": {
           "ownership": "owned",
@@ -1037,7 +1037,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@6f239a0caa0f86348082d5cfdf6c502b39896d8c"
+      "source": "dev-catalysts@63962a2bb0829bfea8918d143811b83c63b0c9a1"
     }
   }
 }

@@ -21,7 +21,7 @@ connector.
 | --- | --- | --- | --- |
 | Source control (GitLab) | `gitlab` | Anthropic Directory plugin **GitLab** | `maintainer-triage`, `maintainer-sync`, `maintainer-closeout`, connector first; never `maintainer-dispatch` |
 | Source control (GitHub) | `github` | Anthropic Directory plugin **GitHub** — GitHub's official remote MCP server | `maintainer-triage`, `maintainer-sync`, `maintainer-closeout`, connector first; never `maintainer-dispatch` |
-| Email | `Gmail` | Claude's Gmail connector (tools `mcp__claude_ai_Gmail__*`) | `renovate-merge` — on GitLab, searches notification mails to find the projects; on both forges, labels resolved threads (optional on GitHub) |
+| Email | `Gmail` | Claude's Gmail connector (tools `mcp__claude_ai_Gmail__*`) | `renovate-merge` — on GitLab, searches notification mails to find the projects, and on both forges labels resolved threads (optional on GitHub) |
 
 ## How to connect
 
@@ -54,8 +54,8 @@ connector without further setup.
 > labels.
 
 > [!NOTE]
-> **Graceful degradation:** the maintainer skills work without the GitLab and
-> GitHub connectors, through `glab` and `gh`. `renovate-merge` needs Gmail
-> only to discover GitLab projects and to label threads, and not at all on
-> GitHub; without write scope it hands you a ready-to-paste Gmail search
-> instead.
+> **Graceful degradation:** every skill that uses the GitLab or GitHub
+> connector also works without it, through `glab` and `gh`. `renovate-merge`
+> needs Gmail only to discover GitLab projects and to label threads, and not
+> at all on GitHub; without write scope it hands you a ready-to-paste Gmail
+> search instead.
