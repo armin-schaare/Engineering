@@ -430,6 +430,26 @@ and its collaborators few.
   what a Reporter dry-run token produces *(seen 2026-11-07 on a GitLab runner: 0 with a
   Reporter token, 41 with a Developer one)*.
 
+## The debug log
+
+Both templates keep the console at `info` and set `LOG_FILE`, so every run, scheduled ones
+included, also writes a debug log as JSON lines, kept as an artifact for 14 days. Some of
+what a runner does shows only at debug level: an update the release age holds forever for
+lack of a release timestamp (`renovate-knowledge` → *A source without release timestamps
+is held forever*), and the npm version that rewrote a lockfile. `renovate-config-audit`
+reads that artifact. Without it, the audit has to rerun Renovate locally per repository,
+and the job's console log searched instead finds no debug line and reads as "nothing
+held". *(A GitHub runner on `LOG_LEVEL: info` with no log file, 2026-12-05.)*
+
+- **GitHub:** `renovatebot/github-action` forwards only the variables its `env-regex`
+  matches into Renovate's container, and `LOG_FILE` is not among the defaults; the template
+  extends the expression. The file goes under `/tmp`, the one host directory the action
+  mounts, and `actions/upload-artifact` keeps one `renovate-log-<owner>` per matrix job.
+- **GitLab:** the file goes into the project directory, and the job's `artifacts` keep it.
+- **Keep the runner repository private.** Renovate sanitizes tokens out of the log, but the
+  log still lists the dependencies, file paths and branches of every repository the runner
+  serves, and anyone who can read the runner's runs can download it.
+
 ## Supporting files
 
 | File | Becomes |

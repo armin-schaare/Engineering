@@ -23,8 +23,20 @@
     RENOVATE_ENDPOINT: $CI_API_V4_URL
     RENOVATE_BASE_DIR: $CI_PROJECT_DIR/renovate
     LOG_LEVEL: info
+    # Every run also writes a debug log, as JSON lines, beside the info-level
+    # console: what the console never shows (an update held for lack of a
+    # release timestamp, the npm version that rewrote a lockfile) is in it, and
+    # an audit reads it rather than waiting for a manual debug run.
+    LOG_FILE: $CI_PROJECT_DIR/renovate.ndjson
   script:
     - renovate
+  # The log holds dependency data of every project the runner serves; it is
+  # readable by whoever can read this project's jobs, so keep the project private.
+  artifacts:
+    when: always
+    paths:
+      - renovate.ndjson
+    expire_in: 14 days
 
 renovate:
   extends: .renovate

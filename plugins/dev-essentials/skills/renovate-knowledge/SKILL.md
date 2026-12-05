@@ -154,7 +154,8 @@ an image with more tags than that falls back to the registry API, which has none
 runner sets `dockerMaxPages: 10`. Nor does a **digest update**, a new digest
 under an unchanged tag, even on Docker Hub, whose timestamp belongs to the tag's version and
 not to the digest; its MR opens and then keeps a pending `renovate/stability-days` status, as
-lock file maintenance does (below). The runner's debug log names every such dependency:
+lock file maintenance does (below). The runner's debug log (the `LOG_FILE` artifact,
+`renovate-runner-setup` → *The debug log*; never its `info` console) names every such dependency:
 `Marking N release(s) as pending, as they do not have a releaseTimestamp`; grep it per
 repository rather than waiting for an update that never comes. *(Three repositories,
 2026-11-30: a node digest MR stuck for hours, and the

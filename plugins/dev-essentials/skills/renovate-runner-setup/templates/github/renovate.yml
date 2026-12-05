@@ -125,12 +125,33 @@ jobs:
           configurationFile: config.json
           token: ${{ steps.token.outputs.token }}
           renovate-version: ${{ env.RENOVATE_VERSION }}
+          # The action forwards only the variables this matches into Renovate's
+          # container; the default plus LOG_FILE.
+          env-regex: ^(?:RENOVATE_\w+|LOG_LEVEL|LOG_FILE|GITHUB_COM_TOKEN|NODE_OPTIONS|NO_COLOR|(?:HTTPS?|NO)_PROXY|(?:https?|no)_proxy)$
         env:
           RENOVATE_AUTODISCOVER_FILTER: ${{ matrix.owner }}/*
           RENOVATE_USERNAME: ${{ steps.bot.outputs.username }}
           RENOVATE_GIT_AUTHOR: ${{ steps.bot.outputs.author }}
           RENOVATE_REPOSITORY_CACHE: ${{ inputs.repoCache == 'disabled' && 'disabled' || 'enabled' }}
           LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
+          # Every run also writes a debug log, as JSON lines, beside the info-level
+          # console: what the console never shows (an update held for lack of a
+          # release timestamp, the npm version that rewrote a lockfile) is in it,
+          # and an audit reads it rather than waiting for a manual debug run.
+          # Under /tmp because the action mounts only that into the container.
+          LOG_FILE: /tmp/renovate/log/renovate.ndjson
+
+      # The log holds dependency data of private repositories; it is readable by
+      # whoever can read this repository's runs, so keep the runner repository
+      # private.
+      - name: Keep the debug log
+        if: always()
+        uses: actions/upload-artifact@<sha> # <version>
+        with:
+          name: renovate-log-${{ matrix.owner }}
+          path: /tmp/renovate/log/renovate.ndjson
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Save the repository cache
         if: always() && inputs.repoCache != 'disabled' && steps.cache-restore.outputs.cache-hit != 'true'

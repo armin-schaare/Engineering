@@ -99,10 +99,20 @@ Read `renovate-knowledge` → *The baseline* now and check each repository again
 - the rows of *What a repository needs beside its config* that apply to this repository;
 - its *Forge settings*;
 - the runner's last debug log, for the one item no config shows: updates the release age
-  holds forever because their source reports no timestamp. Download the log of the
-  runner's latest scheduled run once for the whole scope (GitLab: the `renovate:schedule`
-  job's `logfile` artifact; GitHub: the run's log) and list, per repository, the
-  dependencies of its `do not have a releaseTimestamp` lines. Each one is a difference: the line
+  holds forever because their source reports no timestamp. Download the debug log of the
+  runner's latest scheduled run once for the whole scope: the file its `LOG_FILE` writes,
+  kept as an artifact (GitLab: the scheduled job's artifacts; GitHub: one
+  `renovate-log-<owner>` artifact per matrix job, `gh run download <run-id> -R <runner>`),
+  and list, per repository, the dependencies of its `do not have a releaseTimestamp` lines.
+  **The job's console log does not do**: it runs at `info`, and the line is a debug line,
+  so a search of it finds nothing and reads as "nothing held". A runner without the
+  artifact is a finding of its own, reported once above the tables, with
+  `renovate-runner-setup`'s template as the fix (*The debug log*). Until it is fixed, run
+  the local dry run of `renovate-knowledge` → *Validation* in each repository, with the
+  runner's Renovate version, and read the same line there; a dependency whose entry in
+  `"packageFiles with updates"` has no `currentVersionTimestamp` and an update pending is
+  the same case. *(2026-12-05: a GitHub runner's console log held no debug line at all; the
+  local dry run settled it for one repository.)* Each one is a difference: the line
   appears only for an update that is held, so neither remedy covers it. Recommend
   `"minimumReleaseAgeBehaviour": "timestamp-optional"`, and an exemption by source only
   where the repository already uses those (`renovate-knowledge` → *A source without release

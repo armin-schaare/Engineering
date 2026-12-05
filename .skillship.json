@@ -203,7 +203,7 @@
         },
         "plugins/agentic-dev/skills/renovate-merge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "a0defef65c4c271e696349ad48e962ab0f606cc748e4fbd9531ccea56aa1717a"
+          "sha256": "7c06c2debf21b4b58dd37434b17745877519f6feb54949b7dda07d6250984c9b"
         },
         "plugins/agentic-dev/skills/renovate-merge/references/forges/github.md": {
           "ownership": "owned",
@@ -283,11 +283,11 @@
         },
         "plugins/dev-essentials/skills/renovate-config-audit/SKILL.md": {
           "ownership": "owned",
-          "sha256": "3b5da61c115fbfb563db2d7b3a1e945e552f0b637d7fe0043f87e60c32e2bbd3"
+          "sha256": "32ce9893f00465c891b97549f73fc074e5373c5d61165fdba3a764978991e4e2"
         },
         "plugins/dev-essentials/skills/renovate-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "665d610ecf65c1bec931d42eaef56813113db043ff3beeff03f6ceb63ac713ee"
+          "sha256": "400875534133d3ac2d243da49857260a16881157d9959f3d96022f61b1a86ba3"
         },
         "plugins/dev-essentials/skills/renovate-knowledge/templates/check-lockfile-downgrades.mjs": {
           "ownership": "owned",
@@ -315,7 +315,7 @@
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/SKILL.md": {
           "ownership": "owned",
-          "sha256": "cc588794eb6847f5e24021c8d00fe298e4f54b06d29caeb21bbb73a29e780442"
+          "sha256": "79e63d20e46841be2b9a5291cc248f8687273ada319ab193ea87f0c9395efa59"
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/config.json": {
           "ownership": "owned",
@@ -327,7 +327,7 @@
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/renovate.yml": {
           "ownership": "owned",
-          "sha256": "63ba0eb86fd54baaead21dc95b335bd79b121e69dcc46763ea967411c593e252"
+          "sha256": "b1364af68c19dba2046d2256daa18c1bcb898ec55b23b5c2eaf4105a33e7e40a"
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/gitlab/config.js": {
           "ownership": "owned",
@@ -335,7 +335,7 @@
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/gitlab/gitlab-ci.yml": {
           "ownership": "owned",
-          "sha256": "b8e06dfa714388599476c93a91dad2d1795e3405e4093017614c0f7a751494e0"
+          "sha256": "c8d052711601949166e5a0cde7a73592422e361b7cec4ed4e46fe77900a39b4d"
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/gitlab/renovate.json": {
           "ownership": "owned",
@@ -1037,7 +1037,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@605ee05419243a2f1ed9c6e98ec0232adfb374cf"
+      "source": "dev-catalysts@6f239a0caa0f86348082d5cfdf6c502b39896d8c"
     }
   }
 }

@@ -251,6 +251,22 @@ untouched. What happens to each MR then depends on what it changes:
 The sweep file lists the MRs of both kinds. *(The user's rule since 2026-11-16, after five
 baseline-only MRs had waited for review alongside the ones that needed it.)*
 
+Two cases change how the alignment lands:
+
+- **An alignment MR is still open from an earlier sweep.** Search the repository's open MRs
+  for one that changes its Renovate config before opening another. Rebase it onto the
+  current base and add the new differences to it, so the repository has one alignment MR,
+  never one per week; say in its description what the latest audit added.
+- **The repository lands config chores without an MR.** Where its house rules say so
+  (a `CLAUDE.md` rule that a `renovate.json5` tweak goes straight to the working branch,
+  or a repository the user solely owns, where work happens on `main`), an MR adds a merge
+  and no review. Commit a baseline-only alignment directly on that branch and push it,
+  after the validation and dry run `renovate-onboarding` describes, which then stand in
+  for the MR's checks. A difference that holds a choice of the sweep's is not committed:
+  it goes into the sweep file as an open end with the proposed lines, for the user to
+  decide. *(2026-12-05: a website that lands configuration chores on its working branch
+  without a pull request.)*
+
 Do not stop the sweep for it. The exception is a difference that caused a problem in this
 sweep, such as a missing npm bound behind an artifact-update failure: raise it with that PR
 in §2, because fixing it is what unblocks the PR.
@@ -368,7 +384,10 @@ yourself from the file the URL serves (`curl -sL <url> | openssl dgst -sha384 -b
 openssl base64 -A`), confirm it equals the one the check prints, and push it onto the
 Renovate branch. Then read the release notes for what the pin no longer covers: Sveltia
 0.262.0 moved a library the site uses out of the hashed bundle into a script fetched from
-the CDN at run time. *(Seen on two Sveltia updates of one site, 2026-11-16.)*
+the CDN at run time. *(Seen on two Sveltia updates of one site, 2026-11-16.)* Since
+Sveltia 5.4 the bundle also imports chunks no hash covers, and that site now installs it
+as an npm package instead (`sveltia-cms-scaffold` → Phase 2), which retires both the
+custom manager and the hash; the rule still holds for any other hashed URL.
 
 ### No customManager at all — the toolchain image nobody linked
 
