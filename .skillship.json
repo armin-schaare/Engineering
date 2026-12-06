@@ -275,7 +275,7 @@
         },
         "plugins/dev-essentials/README.md": {
           "ownership": "owned",
-          "sha256": "17819f605f218f75d7bc37bfa06b6d6e6358d23d81ac96f5329e3368825f9741"
+          "sha256": "dc3a3951d23b9935063eaaa69ce638efcbf1d7d1c92a5aa51825ce1ee41712d8"
         },
         "plugins/dev-essentials/skills/api-reference-lookup/SKILL.md": {
           "ownership": "owned",
@@ -283,11 +283,11 @@
         },
         "plugins/dev-essentials/skills/renovate-config-audit/SKILL.md": {
           "ownership": "owned",
-          "sha256": "32ce9893f00465c891b97549f73fc074e5373c5d61165fdba3a764978991e4e2"
+          "sha256": "13ce76f91df5d26cad8c31ef0cf4ada870ba8b047e7c34925d740e22e278c3e1"
         },
         "plugins/dev-essentials/skills/renovate-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "400875534133d3ac2d243da49857260a16881157d9959f3d96022f61b1a86ba3"
+          "sha256": "4035c5d5f129db398a1599c6b549fc1d99c3a8d0e90a257e52ed52d192beb8eb"
         },
         "plugins/dev-essentials/skills/renovate-knowledge/templates/check-lockfile-downgrades.mjs": {
           "ownership": "owned",
@@ -303,7 +303,7 @@
         },
         "plugins/dev-essentials/skills/renovate-knowledge/templates/renovate.json5": {
           "ownership": "owned",
-          "sha256": "a90de632980e054df006bdfb8dbca9922621c1aa0f361e972a0bce89767ec009"
+          "sha256": "1f684e44efdfb961039dac41f9990814f44935115c8965e5ed8659a9366970df"
         },
         "plugins/dev-essentials/skills/renovate-knowledge/templates/repositories.md": {
           "ownership": "owned",
@@ -571,7 +571,7 @@
         },
         "plugins/python-dev/skills/python-project-audit/SKILL.md": {
           "ownership": "owned",
-          "sha256": "bdc1b69cd4932aa111a8b1ee0650f0fa653cbfb0ea2999de8a2eefa19360e84a"
+          "sha256": "46af25c2b5411ca6c795304ed05fd7e9ba04a69785c6fb56d167dbdc64bfeea0"
         },
         "plugins/python-dev/skills/python-project-knowledge/SKILL.md": {
           "ownership": "owned",
@@ -1037,7 +1037,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@42afb6a5d7410b0d11224aaffb5799372de3788d"
+      "source": "dev-catalysts@97c7da637e05e93d1b02ab21d8d4e2667ce746b8"
     }
   }
 }

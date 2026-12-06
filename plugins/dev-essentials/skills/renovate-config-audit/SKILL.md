@@ -4,7 +4,7 @@ description: >-
   Compare the Renovate configs of repositories a self-hosted runner serves, on GitHub and
   GitLab, with the current baseline in renovate-knowledge — one repository, the user's scope
   from the personal repositories file, or every repository that has opted in to the runner — by
-  reading each config and the files the baseline's checks name (package.json, CI triggers)
+  reading each config and the files the baseline's checks name (package.json, .pre-commit-config.yaml, CI triggers)
   through the forge API without cloning, skipping what is the repository's own and the
   deviations the repositories file records as kept on purpose, and report the differences per
   repository with reason and cost. Changes nothing unless asked; on request it aligns the
@@ -80,8 +80,8 @@ gh api "repos/<owner>/<repo>/contents/<file>?ref=<branch>" -H "Accept: applicati
 ```
 
 A 404 means the file is not there; try the next name. Fetch the other files only where a
-baseline check needs them: `package.json` for the npm bound, the CI configuration for the
-PR-check rows. On GitLab, also read the project's merge settings, which the security
+baseline check needs them: `package.json` for the npm bound, `.pre-commit-config.yaml`
+(present or not) for the pre-commit manager, the CI configuration for the PR-check rows. On GitLab, also read the project's merge settings, which the security
 automerge depends on: `glab api "projects/<url-encoded path>"`, keeping
 `only_allow_merge_if_pipeline_succeeds`, `allow_merge_on_skipped_pipeline` and
 `remove_source_branch_after_merge`, and its approval rules

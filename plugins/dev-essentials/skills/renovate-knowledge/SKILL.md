@@ -313,6 +313,13 @@ a repository uses one. Item by item:
   On GitLab it is safe only with *Pipelines must succeed* on the project (the `automerge`
   row below); check it with `glab api "projects/<url-encoded path>" | jq
   '{only_allow_merge_if_pipeline_succeeds, allow_merge_on_skipped_pipeline}'`.
+- In a repository with a `.pre-commit-config.yaml` (prek or pre-commit),
+  `"pre-commit": { "enabled": true }` is set. Renovate's
+  pre-commit manager is off by default, even under `config:recommended`, so without it the
+  hook revisions never move, while the hook skills leave them to Renovate wherever it serves
+  the repository. A local dry run found no `pre-commit` dependencies until the line was added
+  (2026-12-06). Delete the template line elsewhere; husky and lefthook take their tools from
+  the package manager, which Renovate already updates.
 - In an npm repository, `engines.npm` bounds npm below the breaking major and the template's
   `engines` rule keeps Renovate from widening it (the `package.json` row below).
 - `:approveMajorUpdates` instead of a hand-written major-approval rule, and no line that

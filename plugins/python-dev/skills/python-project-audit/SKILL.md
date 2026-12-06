@@ -193,7 +193,9 @@ after the other, and keep the project's own content.
   0.17), so say what it flags and re-formats before applying it, keep the
   ruff in `uv.lock` on the same minor version, and keep the fixes in a commit
   of their own. In a
-  repository that Renovate serves, leave hook versions to it.
+  repository that Renovate serves, leave hook versions to it once its pre-commit
+  manager is on, and propose that config line where it is off (`git-hooks-audit`,
+  Step 2, item 6).
 - **Workflows** — copy the template for a missing workflow, with
   `[PYTHON_MIN_VERSION]` replaced by the `requires-python` floor; in a project
   that is not published, drop `workflow_call` and its comment. Update an

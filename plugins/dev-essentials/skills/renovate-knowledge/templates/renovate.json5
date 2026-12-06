@@ -20,6 +20,9 @@
   // Where they miss a dependency, onboarding step 3 adds a check or narrows this to patches
   // (renovate-knowledge → Security fixes bypass major approval).
   "vulnerabilityAlerts": { "automerge": true },
+  // Repositories with a .pre-commit-config.yaml only; delete elsewhere. Renovate's pre-commit
+  // manager is off by default, so the hook revisions would never move.
+  "pre-commit": { "enabled": true },
   "packageRules": [
     {
       // npm repositories only; delete elsewhere. engines.npm in package.json is also the npm
