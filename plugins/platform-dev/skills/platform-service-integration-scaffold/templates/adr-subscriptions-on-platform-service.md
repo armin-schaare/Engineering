@@ -12,7 +12,7 @@ Replace placeholders: {NNN} {app} {YYYY-MM-DD} {trigger} {features} {plans} {mod
   ({provisioning-process} = what creates and changes subscriptions, e.g. the Stripe webhook worker
                             or an ops script)
   ({payment-provider}     = where owners pay, e.g. Stripe Checkout, or the HubSpot backoffice)
-  ({billing-sync}         = how an owner's renewal switch reaches the payment provider, e.g. "the
+  ({billing-sync}         = how an owner's renewal switch reaches the billing provider, e.g. "the
                             backend cancels at Stripe after the PS call; a nightly reconciler
                             compares getSubscriptions with Stripe")
   ({deploy step}          = the pipeline job that preconfigures the plans and features)
@@ -79,7 +79,7 @@ module.**
 2. **Subscriptions are synced from billing, on the service identity.** Owners buy through
    {payment-provider}; its confirmation reaches {provisioning-process}, which creates the
    subscription with the paid-for seats and period on {app}'s B2-service identity, registered as
-   owner of the `{app}` namespace on each stage. {If no payment provider exists yet: a billing stub
+   owner of the `{app}` namespace on each stage. {If no billing provider exists yet: a billing stub
    modeled on {payment-provider} stands in, and only its signed webhook writes.} It writes only
    terms taken from the billing record, never from a user request. It names organizations by id,
    stored on the billing record at checkout. {On a stage below PS 1.10.0: the PS takes only the admin plane, so {provisioning-process} runs separately with the

@@ -119,10 +119,11 @@ directory the session runs in, excluded from git through `.git/info/exclude`, ne
   the user did not work from, and had to be moved.)*
 - **Rewrite it on every change of state**: a merge, a hand-off, a fix pushed, a review asked,
   a runner run started, an open end found or settled. Re-read it first, because the user
-  edits it during the day. **Every rewrite includes a labeling pass** (§6, steps 3 and 4),
-  and the *Mail* section's pass time equals the status line's time: a rewrite whose two
-  times differ is not finished. The user should never be the one to find an unlabeled
-  resolved thread.
+  edits it during the day. **Every rewrite includes a labeling pass** (§6, steps 3 and 4)
+  **and a fresh discovery on every forge** (§1, *Discovery is not done once*), and the
+  *Mail* section's pass time equals the status line's time: a rewrite whose two times
+  differ is not finished. The user should never be the one to find an unlabeled resolved
+  thread, or a PR the sweep has not listed.
 - **No turn ends with the file behind the state.** The rule above slips in the short turns:
   a one-line reply to a monitor event ("`!<n>` merged"), a merge the user ordered in a
   sentence, a merge a background loop made, an MR that Renovate or a colleague merged, and
@@ -153,6 +154,25 @@ state; on GitHub, a search by the runner's app author gives both, and Gmail is n
 Whatever the route, the authoritative open/closed state comes from the forge, never from the
 inbox: one PR generates many mails, and weeks-old "created" mails refer to PRs long since
 merged (`renovate-knowledge` → *Notifications*).
+
+### Discovery is not done once
+
+The runners do not open their PRs at one moment. Each runs on its own schedule, the Monday
+window spans several of its runs, and a run started by hand (§3) or a ticked dashboard box
+(§2) opens more PRs in the middle of the sweep. So a discovery made at the start is a
+snapshot, and the sweep repeats it:
+
+- **On every rewrite of the sweep file**, rerun the forge file's *Discover* on **every**
+  forge, not only the one being worked on, and put each PR not yet in the file under
+  *In progress*. One sweep discovered once, at 07:13: the GitHub runner, which had
+  not run yet in that window, opened eleven PRs and a new Dependency Dashboard at 09:00,
+  and the sweep went on working on GitLab until the user found the mail. *(2026-12-07.)*
+- **At the start, read when each runner runs next** (the GitLab schedule's `next_run_at`;
+  the GitHub workflow's `cron` and its last runs) and name it in the status line. A runner
+  that has not run yet in the window has not opened its PRs yet; an empty discovery on it
+  says nothing. Check again after that run, with a background wait if no other event
+  falls after it.
+- **It is settled** only after a discovery made after the window's last scheduled run.
 
 ### Keep to the user's scope
 
@@ -592,14 +612,14 @@ A PR is resolved **for the user** once nothing on it waits for them, and its Gma
 - it is **superseded** by another PR: close it with a comment naming the replacement, so the bot stops updating it;
 - it is **handed off** under a Hand-off rule (§2), or waits only on someone else, such as a fix PR waiting on its reviewer.
 
-The forge mails the user again when such a PR moves, and the new mail lands in the same thread, **without the label**: `label_thread` labels the messages the thread holds at the time, not later ones. A merged PR's thread therefore comes back unlabeled with its "merged" mail, a pipeline mail, or the semantic-release bot's "included in version" comment, often after the user has already deleted the earlier messages. So every pass searches the whole period (`after:<monday>`), not only the PRs resolved since the last pass, and labels each resolved thread again; that is harmless. Two things make the search misleading: **it catches up with a label change late**, so a thread labeled minutes ago can still match `-label:Done`; and it matches a thread as soon as one of its messages lacks the label. `get_thread` shows each message's `labelIds`. *(2026-11-30: the semantic-release comments of 15:21 brought eleven labeled threads back unlabeled; earlier the same day, seven threads matched `-label:Done` only because the search lagged.)* A PR that still waits on the user (a failing check to fix, an update to assess, a held update to decide) stays unlabeled. **Do not delete mail** — instead tag the threads with a top-level `Done` label so the user can filter and bulk-delete on their own terms. (`Done` is intentionally generic — not `GitLab/Done` — so the user can reuse it for other resolved-mail cleanup; the forge is already obvious from the subject line.)
+The forge mails the user again when such a PR moves, and the new mail lands in the same thread, **without the label**: `label_thread` labels the messages the thread holds at the time, not later ones. A merged PR's thread therefore comes back unlabeled with its "merged" mail, a pipeline mail, or the semantic-release bot's "included in version" comment, often after the user has already deleted the earlier messages. So every pass searches the whole period, not only the PRs resolved since the last pass, and labels each resolved thread again; that is harmless. **Start the period a day early, `after:<sunday>`.** Gmail does not evaluate `after:` at midnight of the user's time zone, and the runners open the week's PRs right after midnight: `after:2026/12/07` left out every MR-creation mail sent between 00:05 and 00:35 CET that Monday, seventeen threads of merged MRs. The thread's state on the forge decides the label, so the extra day costs nothing. *(2026-12-07.)* Two things make the search misleading: **it catches up with a label change late**, so a thread labeled minutes ago can still match `-label:Done`; and it matches a thread as soon as one of its messages lacks the label. `get_thread` shows each message's `labelIds`. *(2026-11-30: the semantic-release comments of 15:21 brought eleven labeled threads back unlabeled; earlier the same day, seven threads matched `-label:Done` only because the search lagged.)* A PR that still waits on the user (a failing check to fix, an update to assess, a held update to decide) stays unlabeled. **Do not delete mail** — instead tag the threads with a top-level `Done` label so the user can filter and bulk-delete on their own terms. (`Done` is intentionally generic — not `GitLab/Done` — so the user can reuse it for other resolved-mail cleanup; the forge is already obvious from the subject line.)
 
 1. Find or create the label. `list_labels` → find the `labelId` whose `name` is `Done`.
    - If absent, `create_label` with `displayName: "Done"` and a green background (`#16a766`) — reads well as a "resolved" color.
 2. For each PR resolved for the user, find its notification thread(s) and apply the label:
    - `search_threads` with the forge file's *Mail* query for that PR's number;
    - `label_thread` with `labelIds: ["<Done labelId>"]` for each matching `threadId`.
-3. **Label every resolved thread of a repository in scope, whoever's work it is.** The test is the thread's state, not its author: a PR merged or closed, an issue closed, a pipeline mail whose branch has since gone green or been merged — from Renovate, from the sweep, from a colleague, from the user's own work outside the sweep. Leave unlabeled what is still open (an open PR or issue, a red pipeline nothing has fixed) and every thread of a repository outside the scope (§1). Work from the inbox, not from the sweep's own list: search all forge mail since Monday without the label, read each thread's PR, issue or pipeline state on the forge, and label the resolved ones. The sweep's own PRs leave few threads, because the forge sends no mail about the user's own actions: what arrives is another bot's comment (a semantic-release "included in version" note) or a pipeline mail for the branch. *(Until 2026-11-30 the rule was "the sweep's threads, not other people's"; that evening the user found a dozen resolved threads of the same repositories — merged colleague MRs, closed issues, fixed pipelines — left unlabeled because they were not the sweep's, and widened it.)*
+3. **Label every resolved thread of a repository in scope, whoever's work it is.** The test is the thread's state, not its author: a PR merged or closed, an issue closed, a pipeline mail whose branch has since gone green or been merged — from Renovate, from the sweep, from a colleague, from the user's own work outside the sweep. Leave unlabeled what is still open (an open PR or issue, a red pipeline nothing has fixed) and every thread of a repository outside the scope (§1). Work from the inbox, not from the sweep's own list: search all forge mail since Monday without the label, **one search per forge sender the sweep covers** (each forge file's *Mail*: `from:gitlab@mg.gitlab.com`, `from:notifications@github.com`), read each thread's PR, issue or pipeline state on the forge, and label the resolved ones. A thread about a PR the sweep file does not list is a missed discovery: put the PR in the file and work on it. *(2026-12-07: every pass searched GitLab's sender only, and eleven GitHub PRs went unseen for an hour.)* The sweep's own PRs leave few threads, because the forge sends no mail about the user's own actions: what arrives is another bot's comment (a semantic-release "included in version" note) or a pipeline mail for the branch. *(Until 2026-11-30 the rule was "the sweep's threads, not other people's"; that evening the user found a dozen resolved threads of the same repositories — merged colleague MRs, closed issues, fixed pipelines — left unlabeled because they were not the sweep's, and widened it.)*
 
 4. **Label as the day goes, not once at the end.** Run a labeling pass whenever the sweep file
    is rewritten (*Keep the sweep file*), in the same step as the rewrite, and keep its *Mail*

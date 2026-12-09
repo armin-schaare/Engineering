@@ -203,7 +203,7 @@
         },
         "plugins/agentic-dev/skills/renovate-merge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "0d2b4bb6bb93ad0df64e61a1e0acba419bac4ebb638307b8585ade266b6e5fe1"
+          "sha256": "f1550641e7d7e43cc286b93536b40272050e2f4b8f7cb56153e5273ae692fa03"
         },
         "plugins/agentic-dev/skills/renovate-merge/references/forges/github.md": {
           "ownership": "owned",
@@ -219,7 +219,7 @@
         },
         "plugins/agentic-dev/skills/renovate-merge/references/sweep-file.md": {
           "ownership": "owned",
-          "sha256": "c7d574719813f6416cdd80d0171097fceb53d3d3ac06318f2ae15adf9790beb0"
+          "sha256": "f69e55f781595a175238803d0e157cca0a6d633b56436ab9766d7f92b4922173"
         },
         "plugins/agentic-dev/skills/workflow-audit/SKILL.md": {
           "ownership": "owned",
@@ -451,7 +451,15 @@
         },
         "plugins/platform-dev/skills/platform-service-integration-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "f6f56fc851b2ade817941b1c6de9d471822178b4e55ba806d09c5a0a4a8e6e9e"
+          "sha256": "97485c1d438f984b4b327aa5c6aba6e736572c25180228cc50f6d0b3a066e170"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-knowledge/references/billing-providers/index.md": {
+          "ownership": "owned",
+          "sha256": "30bffa6bf4870037113b3aac151b93f92f87c93e836a4967a848bb5e54700b14"
+        },
+        "plugins/platform-dev/skills/platform-service-integration-knowledge/references/billing-providers/stripe.md": {
+          "ownership": "owned",
+          "sha256": "34d2798a3905ce2af05ecc0f7b88f9e0bc2db1371edfdf475eff34d7af69279b"
         },
         "plugins/platform-dev/skills/platform-service-integration-knowledge/references/idps/index.md": {
           "ownership": "owned",
@@ -471,7 +479,7 @@
         },
         "plugins/platform-dev/skills/platform-service-integration-planning/SKILL.md": {
           "ownership": "owned",
-          "sha256": "20f770c20a6472c854a68034a294d3854c6394a5f5a5a0fb03399da4aba563d7"
+          "sha256": "11e7448d206cf28efb629e9a47b648ea3fe60b9e705cdaa2b1ad66a65ba89de0"
         },
         "plugins/platform-dev/skills/platform-service-integration-planning/templates/docker-compose.platform-service.yml": {
           "ownership": "owned",
@@ -499,11 +507,11 @@
         },
         "plugins/platform-dev/skills/platform-service-integration-review/SKILL.md": {
           "ownership": "owned",
-          "sha256": "230254c815833bb1fd8de1a7adbfac52715746f81f08019d24464aa789297bb4"
+          "sha256": "86e6267f14676e8b6f01980c9901bb1a3b7b0fb62180ad5d1abac5e63c26c396"
         },
         "plugins/platform-dev/skills/platform-service-integration-scaffold/SKILL.md": {
           "ownership": "owned",
-          "sha256": "f2e065ee7dfa82788ab029f854c609d78997b944bc4e0073435ad422e35ebc4b"
+          "sha256": "d74f75ae441854a3d750f1170a282b70d7c445bf7ffcb17d7e65b72c9945b7c3"
         },
         "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/adr-platform-service-auth.md": {
           "ownership": "owned",
@@ -519,7 +527,7 @@
         },
         "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/adr-subscriptions-on-platform-service.md": {
           "ownership": "owned",
-          "sha256": "55b66cadbfaba0ee571e99392ec57bc155d57cb43395ade2934cb08e11a08a7e"
+          "sha256": "cb6315236a9525cf007072046cc350db2d52b98041e556b12c9635e49f83c348"
         },
         "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/nextauth-token-capture.zitadel.ts": {
           "ownership": "owned",
@@ -1026,7 +1034,7 @@
           "sha256": "fc9059449b4c97c840fd33d876ad8344e47aee6cea95875917c269796e08220a"
         }
       },
-      "lock-digest": "sha256:cd807689369420571031f0dff849a5732d20de43c973c7c8eda53fd3b4b40fb7",
+      "lock-digest": "sha256:c21d95f28690ed0192716fcd2ed48d0b2400a6136d3c34c7840942d1eb9d5a54",
       "plugins": [
         "agentic-dev",
         "aws-deploy",
@@ -1037,7 +1045,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@97c7da637e05e93d1b02ab21d8d4e2667ce746b8"
+      "source": "dev-catalysts@deb566246ac39d63e3609188de8d3be8b87d4703"
     }
   }
 }

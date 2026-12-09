@@ -681,7 +681,7 @@ The phase has five moves. Keep them in separate modules:
 | Move | Plane | Runs in | Template |
 | --- | --- | --- | --- |
 | 1. Preconfigure features and plans | B2-admin | a deploy step | [`templates/platform-preconfigure-plans-and-features.ts`](templates/platform-preconfigure-plans-and-features.ts) |
-| 2. Create and change subscriptions | B2-service as namespace owner (B2-admin below PS 1.10.0) | the subscription provisioning process, fed by the payment provider | — (app-specific) |
+| 2. Create and change subscriptions | B2-service as namespace owner (B2-admin below PS 1.10.0) | the subscription provisioning process, fed by the billing provider | — (app-specific) |
 | 3. Manage seats | B1, owner's token | the app | [`templates/platform-seat-assignments.ts`](templates/platform-seat-assignments.ts) |
 | 4. Switch renewal | B1, owner's token | the app, plus the billing sync | — (one `updateSubscription` call) |
 | 5. Check feature access | B1, user's token | the app, once per session | [`templates/platform-feature-access.ts`](templates/platform-feature-access.ts) |
@@ -693,8 +693,9 @@ The phase has five moves. Keep them in separate modules:
      names what a customer subscribes to, with no price, seat count or year in it. Choose
      carefully: an FQN can never be renamed.
    - **Authenticate as admin.** Build its `Configuration` from the **B2-admin** identity.
-   - **Wire it into a real deploy step,** exactly like the permission catalog (knowledge base
-     § *Preconfiguration is a deploy step*).
+   - **Wire it into a real deploy step,** exactly like the permission catalog, and make the app's
+     deploy of each stage wait for it, so code that uses a new plan never goes live before the plan
+     (knowledge base § *Preconfiguration is a deploy step*, with the GitLab CI shape).
    - **Declare the namespace owner** (PS ≥ 1.10.0): set `PLATFORM_NAMESPACE_OWNER_SUBJECT_IDS` per
      stage to the `sub` of the app's B2-service identity (step 2), and the script registers it as
      owner of the `<app>` namespace whenever the list differs. The identity must have authenticated
@@ -717,7 +718,7 @@ The phase has five moves. Keep them in separate modules:
    features and plans there.
 2. **Subscription provisioning process.** This is whatever creates subscriptions and changes
    existing ones: a billing-webhook worker, a sync job, or an ops script. An owner's purchase runs
-   app → payment provider's checkout → the provider's webhook → this process, which creates the
+   app → billing provider's checkout → the provider's webhook → this process, which creates the
    subscription with the paid-for `numSeats` and `expirationDate`. The PS mirrors the billing
    record. `createSubscription` / `removeSubscription`, and any change to seats or expiry, are
    allowed to the owner of the plan's namespace (platform-service#284, PS ≥ 1.10.0): run the
@@ -729,8 +730,10 @@ The phase has five moves. Keep them in separate modules:
    the organization id on the billing record at checkout. The process
    may live in the app's backend (a webhook route), but it writes only terms taken from the billing
    record, never from a user request; a trial at signup is created at the provider or enqueued
-   with terms the app fixes. With no payment provider yet, put a billing stub in its place
-   (knowledge base § *Creating and changing subscriptions*). *Bridge below PS 1.10.0:* the PS takes only the
+   with terms the app fixes. With no billing provider yet, put a billing stub in its place
+   (knowledge base § *Creating and changing subscriptions*). Build the provider side from
+   [`references/billing-providers/`](../platform-service-integration-knowledge/references/billing-providers/index.md)
+   ([`stripe.md`](../platform-service-integration-knowledge/references/billing-providers/stripe.md) for Stripe). *Bridge below PS 1.10.0:* the PS takes only the
    admin plane here, so run the process separately with the B2-admin key, kept **out** of the web
    app and worker.
    Requirements:
@@ -916,7 +919,7 @@ language if needed (curaibo's are German). Curaibo's instances are the canonical
   the admin key), never
   with terms from a user request; changes use `updateSubscription` (PS ≥ 1.8.0), or snapshot and
   re-apply the seats on an older PS. Owners switch renewal on their own token, and the switch
-  reaches the payment provider. Seat writes run on the owner's token, with limit, membership and
+  reaches the billing provider. Seat writes run on the owner's token, with limit, membership and
   personhood checked in one `PS-GAP` module, and seats released before membership removal. Feature
   access is resolved once per session from the PS (no local plan→feature table), never denied for
   `active: false`, bridged where the stage's PS is below 1.10.0 (#281/#283), asked on the member's

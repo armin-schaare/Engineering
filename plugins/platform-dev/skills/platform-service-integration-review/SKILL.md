@@ -882,14 +882,16 @@ the table names on every stage still below 1.10.0 — and nothing more on the st
 - [ ] **The sync validates the namespace and runs somewhere.** Flag 🟡 a sync that writes FQNs
   without checking the namespace first (the syntax check cannot catch a typo that is itself
   valid). Flag 🔴 a change to the definitions that no deploy step applies (the same rule as the permission catalog in
-  §8).
+  §8), including one whose only application is a manual step on a go-live checklist while CI deploys the code that
+  uses it. Flag 🟠 an app deploy job that does not wait for the sync job of its stage (a later stage, or `needs:`):
+  the code then reaches the stage ahead of its plans, and the first purchase fails with `404 NO_SUCH_PLAN`.
 
 **Creating and changing subscriptions**
 
 - [ ] **Subscriptions are synced from billing, on the service identity.** `createSubscription` /
   `removeSubscription`, and any change to seats or expiry, run on the app's B2-service identity,
   registered as owner of the app's plan namespace (#284), with terms taken from the billing record.
-  Flag 🔴 a subscription created on the checkout *redirect* rather than on the payment provider's
+  Flag 🔴 a subscription created on the checkout *redirect* rather than on the billing provider's
   webhook: the redirect is user-controlled. Flag 🔴 any path that passes seats, expiry or plan
   from a user request to the service identity — including "self-booking" while no billing system
   exists: expect a billing stub modeled on the real provider, whose signed webhook is the only
@@ -953,6 +955,73 @@ the table names on every stage still below 1.10.0 — and nothing more on the st
   the target organization: a user who creates another organization gets a second trial. Expect a
   check of the user's other organizations, and the remaining gap (leaving the organization, races)
   in the security notes.
+
+**Billing provider (Stripe)**
+
+Only when the change touches the checkout, the customer portal or the provider's webhook. The
+rubric is the knowledge base's
+[`references/billing-providers/stripe.md`](../platform-service-integration-knowledge/references/billing-providers/stripe.md) (provider-neutral rules: [`index.md`](../platform-service-integration-knowledge/references/billing-providers/index.md)).
+
+- [ ] **The payment is tied to the organization on the subscription.** Expect the PS organization id
+  in `subscription_data[metadata]`, not only in the session's `metadata` (which the subscription
+  does not inherit), taken from the PS's answer to the owner's token. Flag 🔴 an organization id
+  taken from the request body or the user's input, and 🔴 an organization resolved at reconcile time
+  from the buyer's *current* default organization (CREATE): after the buyer switches, a renewal or
+  cancel hits another organization's subscription. Flag 🟠 an id only on the session, which leaves
+  every later event without an organization, and 🟡 a Stripe customer kept per user rather than
+  per organization.
+- [ ] **The webhook verifies, then refetches, then reconciles the organization.** Flag 🔴 a webhook
+  that writes before checking `Stripe-Signature` over the raw body (constant-time, with a timestamp
+  tolerance). Flag 🟠 one that takes terms from the event payload instead of fetching the
+  subscription again (out-of-order and redelivered events then write stale terms), one that writes
+  per event instead of the best terms of all the organization's subscriptions, and reconciles of one
+  organization that can run concurrently. Flag 🔴 a `2xx` answer to a failed PS write, including a
+  catch-all that answers `200` "to prevent Stripe from retrying": the paid subscription stays
+  unprovisioned until another event happens to arrive, a year later on an annual plan. Where events
+  are applied rather than refetched, expect an idempotency table on the event id, written after the
+  PS write (billing-providers `index.md`, § *Two ways to process an event*).
+- [ ] **Only your own subscriptions count.** In a Stripe account shared with other products, flag 🟠
+  a reconcile that counts a subscription by metadata alone: expect a check that every item carries
+  one of the product's price lookup keys.
+- [ ] **Stripe's state maps onto the PS subscription as the reference says.** `active` =
+  `!cancel_at_period_end`; end = the current period end plus a short grace while `active`/`trialing`;
+  `past_due`/`unpaid`/`paused` end access at the period start; cancel never removes. Flag 🔴 a
+  mapping that reads `current_period_end` from the subscription object under API version
+  `2025-03-31.basil` or later, where it moved to the subscription items: the end comes back
+  undefined, and a subscription written without an end never expires. Flag 🟡 an unpinned
+  `Stripe-Version`.
+- [ ] **Checkout refuses a second purchase and expires soon.** Flag 🟠 a checkout offered while the
+  organization has any Stripe subscription that is not `canceled` or `incomplete_expired` (a
+  failed renewal included): the customer is charged twice. Flag 🟡 a session left at Stripe's
+  24-hour default, and no alert for an organization with two unfinished subscriptions.
+- [ ] **A deleted customer does not block the next purchase.** Flag 🟠 a checkout or portal call that
+  reuses the organization's stored or newest customer without handling `400 resource_missing` for
+  a customer deleted in Stripe (the organization can never buy again), and 🟠 a recovery that falls
+  back to an *older* customer of the organization. Flag 🟡 a recency-ordered customer cache that a
+  late webhook of the deleted customer can reorder (prism.app!513).
+- [ ] **Subscription search is used within its limits.** Where the backend finds customers through
+  the Search API, flag 🟠 a cached *empty* result on a path a purchase can follow (search lags up to
+  about a minute behind writes), and 🟡 search routes without a per-user limit (20 reads per second
+  per account, shared by every product in it).
+- [ ] **A B2B product grants access on a verified tax id, not a collected one.** Flag 🟠 access
+  granted when the checkout merely collected a VAT id: expect a tax id of the billing country that
+  Stripe verified (EU, UK, Australia), `customer.tax_id.*` events reconciling again, and an alert
+  for a customer who paid without access.
+- [ ] **Consent and portal are the product's own.** Flag 🟠 a portal session without the product's
+  own `configuration` in a shared account (the default may offer another product's prices). Where
+  the checkout requires consent, flag 🟡 a setup that does not name the account-wide *Terms of
+  service* URL: without it Stripe refuses every session with an unexplained `400`.
+- [ ] **The webhook does no unauthenticated work it need not.** Flag 🟡 a body read before the cheap
+  refusals (secrets missing, header malformed or stale, `Content-Length` above a cap), and reads
+  without a size cap, a deadline or a bound on concurrent bodies.
+- [ ] **Stripe is tested at the HTTP level.** Flag 🟠 billing logic covered only by a mocked Stripe
+  client: expect a fake Stripe server and signed events posted to the real webhook route, with the
+  Stripe behaviors the fix relies on added to the fake.
+- [ ] **A misconfigured service identity reads as such.** Flag 🟡 a sync that reports
+  `404 NO_SUCH_ORGANIZATION` from its read and `403 NAMESPACE_PERMISSION_DENIED` from its write as
+  "unknown organization or plan": both mean the identity is not registered as namespace owner. Flag
+  🟡 a checkout that can start while the backend could not apply the purchase (service identity not
+  configured), and 🟠 a release switch that also blocks applying events already paid.
 
 **Seats**
 

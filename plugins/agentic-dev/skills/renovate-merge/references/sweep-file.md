@@ -75,7 +75,7 @@ state, not history.
 # Renovate sweep — week of <monday date>
 
 **Status:** <in progress | settled at HH:MM> · last updated <date HH:MM> · scope from
-`<user-data>/renovate/repositories.md` · runners: <runner list>
+`<user-data>/renovate/repositories.md` · runners: <runner list, each with its next scheduled run while the window is open>
 
 | Merged | Waiting for you | In progress | Handed off | Blocked |
 | --- | --- | --- | --- | --- |

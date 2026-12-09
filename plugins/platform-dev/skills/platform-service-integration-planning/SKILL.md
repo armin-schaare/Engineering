@@ -108,7 +108,7 @@ Walk the schema and the code for each PS-owned concept (knowledge base § *State
 | **Roles** | a `role` column, a roles enum, `x:`-prefixed custom roles | Model as bare PS `role_fqn`; cache from PS once per login |
 | **Permissions / authorization** | a permission **catalog** constant, a **role→permission** table, local `hasPermission`/`can*` checks, an app-side `own/assigned/all` record-visibility filter | Build on the PS RBAC engine — org/resource permissions + roles via `/preconfiguration/*`, enforced by the **check endpoints**; per-record ACLs as PS **resources**. Keep local **only** a thin per-tenant override (see Phase 2) |
 | **Invitations** | an `invitations` table, invite tokens, pending-invite rows | Use PS invitations (`createInvitation`); invites are members of type `INVITATION`. If a local row survives (audit, app-specific fields), its **only** PS handle is the `member_id` — name the column `platform_member_id`. The acceptance token is not obtainable, so a column meant to hold "the invitation id" is a mis-modeling that will silently never join. Budget for the reconcile: keeping a local row means owning **two records that drift**, so every recovery path must re-resolve from PS by email rather than by the stored handle, and fix the local row *and* any optimistic UI cache (knowledge base § *Invitations*) |
-| **Plans / subscriptions** | a `plan`/`tier`/`subscription_status` column on the tenant; a hard-coded plan→feature table or `isPremium` checks; seat counts or per-user access flags in the app DB; billing state (Stripe ids, period end) mirrored where the app decides access | Features and plans become PS definitions (preconfigured at deploy time, FQNs per the naming conventions), each organization's plan becomes a PS **subscription** carrying its seats, period and renewal (synced from the payment provider by a provisioning process on the app's service identity; owners only switch renewal), per-user access becomes **seat assignments**; feature access is asked from the PS. Keep locally only the billing system's own ids (the customer ↔ `organization_id` link). Budget for the bridges and gaps (knowledge base § *What the PS enforces*) |
+| **Plans / subscriptions** | a `plan`/`tier`/`subscription_status` column on the tenant; a hard-coded plan→feature table or `isPremium` checks; seat counts or per-user access flags in the app DB; billing state (Stripe ids, period end) mirrored where the app decides access | Features and plans become PS definitions (preconfigured at deploy time, FQNs per the naming conventions), each organization's plan becomes a PS **subscription** carrying its seats, period and renewal (synced from the billing provider by a provisioning process on the app's service identity; owners only switch renewal), per-user access becomes **seat assignments**; feature access is asked from the PS. Keep locally only the billing system's own ids (the customer ↔ `organization_id` link). Budget for the bridges and gaps (knowledge base § *What the PS enforces*) |
 | **Email/name display** | UI that renders a member's **email** to identify them | Replace with name + `@handle` (RGPD) |
 
 For each hit, record: the table/column or code site (`file:line`), **who reads it as source of
@@ -182,12 +182,14 @@ knowledge base — cite, don't restate):
     `updateSubscription` (PS ≥ 1.8.0); below 1.8.0 a change is delete + recreate, which cascades
     the seats away. The target design therefore needs:
     - one app module that holds the bridges and fills the remaining gaps;
-    - a **subscription provisioning process** fed by the payment provider's webhook, on the app's
+    - a **subscription provisioning process** fed by the billing provider's webhook, on the app's
       B2-service identity, registered as owner of the app's plan namespace (platform-service#284,
       PS ≥ 1.10.0; never by granting it the `service` role) — below 1.10.0, a separate process
       holding the B2-admin credential. It addresses organizations by id, which the billing record
-      stores at checkout. With no payment provider yet, plan a billing stub modeled on the real
-      one rather than letting owners book directly (knowledge base § *Creating and changing subscriptions*);
+      stores at checkout. With no billing provider yet, plan a billing stub modeled on the real
+      one rather than letting owners book directly (knowledge base § *Creating and changing subscriptions*).
+      The provider side — refetch or apply events, the state mapping, checkout, the open webhook —
+      follows the knowledge base's `references/billing-providers/` (`stripe.md` for Stripe);
     - a **billing sync** for the owner's renewal switch, since the PS notifies nobody (push from
       the backend, or a reconciler in the style of platform-crm-sync-service);
     - on any stage below PS 1.8.0, a seat snapshot-and-reapply around every subscription change.
@@ -380,7 +382,7 @@ integration test (§3 mapping table) rather than a one-time manual check:
   Six questions, recorded in the subscriptions ADR:
   - **What are the feature and plan FQNs?** They are permanent, so settle them against the naming
     conventions before the first deploy writes them.
-  - **How does a purchase reach the PS?** The owner pays through the payment provider; its webhook
+  - **How does a purchase reach the PS?** The owner pays through the billing provider; its webhook
     reaches a provisioning process on the app's service identity, which creates the subscription
     with the paid-for seats and period, taken from the billing record — never from a user request,
     never on the checkout redirect. A trial at signup gets created at the provider or enqueued
@@ -403,7 +405,7 @@ integration test (§3 mapping table) rather than a one-time manual check:
   - an expired subscription grants nothing, while one with `active: false` that has not expired
     still does;
   - a member without a seat in a seat-limited subscription gets none of its features;
-  - an owner's renewal switch shows up at the payment provider;
+  - an owner's renewal switch shows up at the billing provider;
   - a removed member's seats are gone.
 
   Preconfiguring features and plans is a deploy step exactly like the permission catalog below,
@@ -411,8 +413,10 @@ integration test (§3 mapping table) rather than a one-time manual check:
 - **Name the deploy step that registers the permission catalog.** Preconfiguration is admin-plane
   and therefore lives outside the request path, which makes it the easiest thing in the whole
   integration to leave un-wired — and a fail-closed authority denies identically whether an FQN is
-  unregistered or merely ungranted, so nothing surfaces. Put the step in the plan with an owner,
-  and plan to verify it by reading `/preconfiguration/*` back rather than by re-running the script.
+  unregistered or merely ungranted, so nothing surfaces. Put the step in the plan as a CI job that
+  the app's deploy of the same stage waits for, not as a go-live checkbox: the definitions ship
+  with the code, and a manual run falls behind the first change that adds a plan. Plan to verify
+  it by reading `/preconfiguration/*` back rather than by re-running the script.
 - **GUC-based RLS must read the tenant with `NULLIF(..., '')` from the start.** Use
   `NULLIF(current_setting('app.current_tenant_id', true), '')::uuid` in every policy — not a bare
   `current_setting('app.current_tenant_id')::uuid`. The `true` makes a missing GUC return NULL
@@ -652,7 +656,7 @@ the local loop (Phase 3) is green. End with the go/no-go for handoff to scaffold
 - Drop email/name/avatar columns; render name + `@handle`; honor *_public flags.
 ### Plans & seats  (only if the app sells plans)
 - Features/plans `<app>:<name>` (list the FQNs) → preconfigured at deploy time (step: <job>).
-- Organization plans → PS subscriptions, synced from <payment provider> by <provisioning process> on the app's service identity, registered as owner of namespace `<app>` (below PS 1.10.0: admin key, in that process only).
+- Organization plans → PS subscriptions, synced from <billing provider> by <provisioning process> on the app's service identity, registered as owner of namespace `<app>` (below PS 1.10.0: admin key, in that process only).
 - Renewal switch → owners (B1); billing sync: <push / reconciler / both>.
 - Per-user access → seat assignments, managed by owners (B1); bridge and gap-filling module: <path>.
 - Model: <seat-based / org-wide>; pending invitees <may / may not> hold seats.

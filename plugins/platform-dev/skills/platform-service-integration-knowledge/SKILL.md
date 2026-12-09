@@ -499,18 +499,46 @@ check endpoints; model per-record access as PS **resources**).
 Registering the permission catalog and binding it to roles is an **instance-wide, admin-plane**
 operation, so it lives in a script rather than the request path. That makes it the easiest part
 of the whole integration to leave un-wired: nothing fails, nothing warns, and the app keeps
-running. Two failure modes, both observed:
+running. Three failure modes, all observed:
 
 - **It runs nowhere.** The script exists, is tested, and is chained into `npm run dev` — but no
   deploy step ever executes it. Because a fail-closed authority denies on *"FQN not registered"*
   exactly as it denies on *"not granted"*, the result is invisible: capability checks simply
-  return `false` for every non-privileged role, for months. Wire it into a real deploy step, or
-  own it as a documented ops run with a named owner — but decide, and write down which.
+  return `false` for every non-privileged role, for months. Wire it into the deploy pipeline. A
+  documented ops run with a named owner is a fallback only for definitions that do **not** ship
+  with the app's code; when they do, see the third failure mode.
 - **It runs and does nothing.** A mock-mode early return that exits `0` (so a mocked dev start
   does not fail) turns every other invocation into a no-op that *reports success*. Make the skip
   conditional on an explicit flag that only the dev chain passes; without it, mock mode should be
   a loud error. A command that prints "skipping" and exits 0 is indistinguishable from one that
   worked.
+- **It runs after the code that needs it.** The definitions live in the app's repository, next to
+  the code that uses them, and CI deploys that code on every push, while the sync is a manual
+  go-live checkbox. The next change that adds a plan or feature reaches the stage without it: a
+  billing sync's `createSubscription` answers `404 NO_SUCH_PLAN`, the provider's webhook keeps being
+  redelivered, and a customer who paid stays on the trial. (PRISM: `prism:subscription` was missing
+  on preview after the Stripe merge request, whose go-live list carried the run as a checkbox.) Make
+  the deploy of the app **depend on** the sync of the same stage, so a failed or skipped sync stops
+  the deploy instead of shipping code ahead of its definitions.
+
+On GitLab CI the shape that holds up (GraphBan and PRISM run it):
+
+- one job per stage, `preconfigure-platform-{preview,live}`, on the push pipelines of the branch
+  that deploys the stage, never in merge request pipelines (the protected admin key would not
+  reach them, and must not);
+- `environment: { name: <stage>/platform-preconfiguration, action: prepare }`, with
+  `PLATFORM_ADMIN_KEY_B64` scoped to exactly that environment (`references/idps/zitadel.md`
+  § *Scope each key to the jobs that use it*); `action: prepare` hands the job the scoped key
+  without recording a deployment;
+- a `resource_group` per stage: plan updates are read-modify-write on instance-wide state;
+- the dry run first, then the sync, so a refused feature removal fails before any write and the
+  log shows the diff; never the removal override in CI;
+- the app's deploy job of the stage after it: a stage of its own between the tests and the deploy
+  (the deploy jobs keep waiting for every earlier stage), or `needs:` on the sync job when the
+  deploy already lists its `needs:`. A sync with `needs: []` that runs beside the build, as
+  GraphBan's does, is fine on its own, but then the deploy must name it in `needs:`;
+- the public URL of the PS: the runner is outside the platform, so an internal route of the app's
+  service binding does not reach it.
 
 A useful property to lean on when you do run it: the reconcile should be **namespace-safe** —
 read the role's current permission set, preserve every foreign FQN, replace only your own subset.
@@ -711,7 +739,7 @@ In practice the chain runs in four steps:
 
 1. **An operator preconfigures the features and plans.** This is a deploy step.
 2. **An owner buys; a subscription provisioning process records the purchase.** The owner picks a
-   plan in the app and pays through the app's payment provider (Stripe, say, or the HubSpot
+   plan in the app and pays through the app's billing provider (Stripe, say, or the HubSpot
    backoffice). Only then does the provisioning process — a billing webhook, a sync job, a sales
    ops script, a trial grant — create the subscription with the `num_seats` and `expiration_date`
    that were paid for, and later renew, resize or remove it. The PS mirrors the billing record;
@@ -925,16 +953,22 @@ order per stage is: PS 1.10.0 → the preconfiguration step registers the namesp
 process switches credentials.
 
 **A purchase reaches the PS last.** The owner chooses a plan in the app, the app hands them to the
-payment provider's checkout, and the provider's confirmation (a webhook) reaches the provisioning
+billing provider's checkout, and the provider's confirmation (a webhook) reaches the provisioning
 process, which creates the subscription with the paid-for seats and period. The app's request
 path never creates a subscription, not even after a successful checkout redirect: the redirect is
 user-controlled, the webhook is not.
+
+**How the billing provider's side is built** — tying the payment to the organization, refetching
+versus applying events, the provider state → `active` / end / seats mapping, checkout and portal,
+the open webhook, setup and tests — is in
+[`references/billing-providers/index.md`](references/billing-providers/index.md), with one file per
+provider: [`stripe.md`](references/billing-providers/stripe.md) for Stripe.
 
 **No billing system yet? Build a stub, not a shortcut.** The tempting shortcut is an owner-facing
 "book" button whose handler writes the plan straight to the PS through the service identity. That
 lets owners grant themselves entitlements, with the app's own role check as the only gate, since
 the PS cannot tell which user a service-identity call is made for. Establish the final flow from
-day one instead, with a stub standing in for the payment provider:
+day one instead, with a stub standing in for the billing provider:
 
 **owner request → billing stub (checkout) → signed webhook → backend → service identity → PS**
 
@@ -1068,11 +1102,11 @@ fields as `null`, which the PS reads as an attempt to clear them. *Bridge below 
 backend forwards the switch to the provisioning process.
 
 **The PS tells nobody about the switch.** It has no webhook or event for subscription changes, so
-the payment provider keeps renewing and charging until the app tells it otherwise. `active` is the
+the billing provider keeps renewing and charging until the app tells it otherwise. `active` is the
 one field both sides may change, so the app keeps them in step itself, in one of two shapes:
 
 - **Push.** The app's backend makes the PS call and then cancels (or resumes) the renewal at the
-  payment provider. Back it with the reconciler below, since the second call can fail after the
+  billing provider. Back it with the reconciler below, since the second call can fail after the
   first has succeeded.
 - **Reconcile.** A sync job polls `getSubscriptions` per organization, compares with the billing
   system and applies the differences. This is the design of
@@ -2764,12 +2798,17 @@ duplicate an org-wide value `_LIVE`/`_PREVIEW` — it's misleading noise and dri
 | Service identity is classified `human`, and/or turns up as a member of an organization nobody added it to | It authenticated **before** `service_account_roles` was configured, so the PS created it as a human — including **domain auto-join** if its e-mail domain matched an org | Configure the instance first, then let the identity authenticate. The `kind` heals on next auth (one-way); the auto-joined membership does **not** — remove it by hand |
 | Least-privilege model configured, but the identity still has instance-wide reach | Its IdP grant carries **both** `platform/admin` and `platform/service-account`, so the token stays on the admin plane and its org memberships are inert | One role per identity, two identities. If you reused an env-var name for a demoted identity, add a guard that refuses a minted token carrying the admin role |
 | Capability checks deny for every non-privileged role, in every tenant, with no error anywhere | The permission catalog was never registered at the PS — a fail-closed authority denies on *"FQN unknown"* exactly as on *"not granted"* | Wire the preconfiguration into a deploy step. Verify by reading `/preconfiguration/organization-permissions` and looking for your namespace, not by re-running the script |
+| Purchases fail after a deploy with `404 NO_SUCH_PLAN` on `createSubscription`; the billing webhook keeps being redelivered, the customer stays on the trial | The code that uses the new plan was deployed, the preconfiguration that adds it was a manual step nobody ran on that stage | Run the sync in CI and make the stage's deploy wait for it (§ *Preconfiguration is a deploy step*); to recover, run it once and redeliver the provider's event |
 | The preconfiguration script reports success but registers nothing | A mock-mode early return that exits `0` — the mock flag usually arrives unnoticed from a dev env file the npm script loads | Gate the skip on an explicit flag only the dev chain passes; without it, make mock mode a loud error |
 | An outage in the PS authorization path stays invisible for months | The most privileged role short-circuits locally and never exercises the PS check, so the one person who would notice never hits the failing path | Express "non-reducible" as a **role binding at the PS**, not an `if` ahead of the call |
 | An organization has more members holding seats than it subscribed to | The PS does not compare the assigned seats with `num_seats` when a seat is added | Enforce the seat limit before `updateSeatAssignment` (§ *What the PS enforces*) |
 | Members keep features after the subscription expired, or without a seat | The stage runs a PS below 1.10.0 (without platform-service#281 / #283), and the app has no bridge — or the check runs on a service identity, which gets the organization-level answer | Upgrade the stage to PS ≥ 1.10.0, or add the bridge (`PS_ENFORCES_FEATURE_ACCESS = false` in the feature access module) until it upgrades; ask on the member's own token (§ *Checking feature access at runtime*) |
 | An owner cancelled, and the members lost access at once | The app's check filters on `active`, which is the renewal flag | Drop the `active` filter: access ends at `expiration_date` (§ *What the PS enforces*) |
-| An owner cancelled, and the customer was still charged | The renewal switch never reached the payment provider; the PS notifies nobody | Push the switch to the provider from the backend and reconcile against `getSubscriptions` (§ *Switching renewal is owner work*) |
+| An organization can never buy again; checkout and portal fail with "payment provider unreachable" | The backend reuses a Stripe customer deleted in the dashboard; Stripe answers `400 resource_missing` | Check `GET /v1/customers/<id>` for `deleted: true`, drop that customer and retry without one; never fall back to an older customer (`references/billing-providers/stripe.md`) |
+| Every Stripe checkout fails with a bare `400` after enabling consent | `consent_collection[terms_of_service]` needs the account-wide *Terms of service* URL in the Stripe dashboard | Set it in *Settings → Public details*, in test and live mode (`references/billing-providers/stripe.md`) |
+| A bought subscription never expires in the PS | The sync reads `current_period_end` from the Stripe subscription, which moved to the subscription items in API `2025-03-31.basil`, and writes no end | Read the period from `items.data[]`, pin `Stripe-Version` (`references/billing-providers/stripe.md`) |
+| Every billing event of an organization fails with "unknown organization or plan" | The service identity is not registered as namespace owner; its read answers `404 NO_SUCH_ORGANIZATION`, its write `403 NAMESPACE_PERMISSION_DENIED` | Register it in the preconfiguration step; report both codes as "identity not registered" (`references/billing-providers/index.md`) |
+| An owner cancelled, and the customer was still charged | The renewal switch never reached the billing provider; the PS notifies nobody | Push the switch to the provider from the backend and reconcile against `getSubscriptions` (§ *Switching renewal is owner work*) |
 | Every member of a subscribed organization can use a seat-based feature | The stage runs a PS below 1.10.0, where `getAvailableFeature*` is per organization and ignores seats; or, from 1.10.0, the check runs on a service identity or admin token, which gets the organization-level answer | From PS 1.10.0, call `getAvailableFeature*` on the member's own token. Below it, compose a per-member check: valid subscriptions → `getSeatAssignment` → the plans' `featureFqns` |
 | Every organization creation fails with `400 CREATOR_ROLE_GRANTS_NO_OWNERSHIP` after a PS upgrade | PS ≥ 1.10.0 requires the creator's `role_fqn` to hold `pltf:organizations:delete`, and the app's admin role lacks it | Add `pltf:organizations:delete` to the role in the preconfiguration, before the PS moves (§ *Put the creator on your role at creation*) |
 | Removing a member or changing a role fails with `409 MEMBER_IS_LAST_OWNER` | PS ≥ 1.10.0 refuses to leave an organization without an owner: an active human member whose role holds `pltf:organizations:delete` | Expected answer: offer making another member an owner first, or deleting the organization |
@@ -2807,6 +2846,8 @@ duplicate an org-wide value `_LIVE`/`_PREVIEW` — it's misleading noise and dri
   `router/seat_assignments.rs` + `business_logic/model/seat_assignment.rs` (subscriptions)
 - [`references/plans-and-subscriptions.md`](references/plans-and-subscriptions.md) — subscription
   endpoints, SDK methods, permissions, error codes, cascade matrix
+- [`references/billing-providers/index.md`](references/billing-providers/index.md) — the billing
+  provider's side of the subscription sync; one file per provider ([`stripe.md`](references/billing-providers/stripe.md))
 - [`references/mcp-connector.md`](references/mcp-connector.md) — an app's MCP endpoint behind
   authsome-mcp-proxy: settled decisions, IdP application, proxy configuration, rollout, symptoms
 - create-web-backend `platform-migrations/` and `PlatformPlanAdapter.kt` — the subscription
