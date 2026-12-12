@@ -32,7 +32,7 @@ the skill closes each one:
 | --- | --- | --- |
 | **uv prefers its own runtimes.** The default `python-preference = "managed"` makes any downloaded runtime win over a perfectly good system Python. Once one 3.12 exists, every `uvx` / `uv run --with` MCP server without an explicit `--python` lands on it. | Scanner lists `uv\cache\archive-v0\*\Scripts\python.exe` and `builds-v0\.tmp*` — ephemeral MCP environments, all on the same old minor | `python-preference = "system"` in the user `uv.toml`, plus `uv python pin --global <system minor>` |
 | **A stranded venv.** A project `.venv` records the runtime it was built on. Uninstall the runtime and the venv's `home =` dangles — and the next uv command in that project downloads the same minor again. | The runtime returns overnight with no new project touched | Rebuild the venv on the system Python |
-| **A `.python-version` pin** below the system minor. Any uv command in that repo downloads the pinned minor. | Same, triggered by opening one particular repo | Re-pin — a **decision**, because the file is tracked in someone's repo |
+| **A `.python-version` pin** below the system minor. Any uv command in that repo downloads the pinned minor. | Same, triggered by opening one particular repo | Re-pin — a **todo** the user confirms, because the file is tracked in someone's repo |
 
 Builds that die without cleaning up (an editor or Claude Desktop closing while a `uvx` MCP
 server builds a source package, or a delete failing on a file the scanner holds open)
@@ -57,7 +57,8 @@ a `Status`:
 | --- | --- | --- |
 | `OK` | Already at baseline, or deliberately kept (detail says why) | Nothing — mention only if the detail matters |
 | `Fix` | `-Apply` will do it unattended | Summarize all of them in one sentence and ask **once** whether to apply |
-| `Decision` | Only the user can settle it | Ask — see below |
+| `Todo` | One known next step the script does not take on its own: a flag to pass (`-RebuildProject`, `-RepinProject`), a checkout or fork to update, a lock bump, a command to run | List them with their step and offer to do them — see below |
+| `Decision` | Real alternatives only the user can weigh | Ask — see below |
 | `Blocked` | Held by a running process | Hand over: name the PIDs and the app that owns them |
 
 ### 2. Apply
@@ -78,7 +79,7 @@ Steps run in a fixed order that is **not** arbitrary:
    cannot succeed. On the newest
    minor, it applies the package manager's newer patch, if one exists. The patch bar is
    winget's or brew's, not uv's, which can be one release ahead. On Linux the
-   distribution owns Python, so a minor behind is a `Decision`. The older system minor
+   distribution owns Python, so a minor behind is a `Todo`. The older system minor
    stays installed. Step 6 reports it.
 1. **Guard** — `PIP_REQUIRE_VIRTUALENV=true` (Windows user environment; `~/.profile` and
    `~/.zshenv` elsewhere). Overriding for one command: `PIP_REQUIRE_VIRTUALENV= pip install …`.
@@ -88,7 +89,7 @@ Steps run in a fixed order that is **not** arbitrary:
 4. **Venvs** — rebuilds the `.venv`s named in `-RebuildProject`
    (`uv sync --frozen --python <system minor>` — named explicitly, since with an older
    system Python still installed uv's own pick could be that one);
-   every other rebuildable venv is reported as a `Decision`, because `uv sync` runs the
+   every other rebuildable venv is reported as a `Todo`, because `uv sync` runs the
    project's build backend and its source-only dependencies' build scripts — code from
    that repo. The old venv is moved aside first and restored if the sync fails. Only
    default groups are installed; re-add extras by hand if a project used them.
@@ -101,7 +102,7 @@ Steps run in a fixed order that is **not** arbitrary:
    Before a rebuild or a re-pin is offered, the script asks whether the lock installs
    on the target minor at all (`uv sync --frozen --dry-run`, which plans from the lock
    and builds nothing). A lock that pins a package with no wheel for that minor turns
-   the finding into a `Decision` naming the package, and `-RebuildProject` and
+   the finding into a `Todo` naming the package, and `-RebuildProject` and
    `-RepinProject` leave the project alone. Measured after the 3.15 switch: `pywin32`
    311 (wheels up to cp314) blocked every MCP server venv while 312 already had the
    wheel, and a re-pin made before the lock bump left the project unable to sync.
@@ -111,10 +112,20 @@ Steps run in a fixed order that is **not** arbitrary:
    `uv lock --upgrade-package …` command for all. It is a warning, not a refusal: such
    a package is built from source, and a compiled one usually refuses a new minor
    (`rpds-py` 0.30.0 and `watchfiles` 1.1.1 on 3.15) while others build (`pyyaml`
-   6.0.3). Offer the lock bump together with the rebuild, as one decision. Without
-   the list the failures arrive one package per rebuild round. A package that stays on
-   the list after the bump is held by another package's pin (`pydantic-core` by
-   `pydantic`); try the rebuild.
+   6.0.3). Offer the lock bump together with the rebuild, as one step. Without
+   the list the failures arrive one package per rebuild round. A package that another
+   locked package pins with `==` cannot move on its own, so the command also names the
+   pinner: `pydantic` 2.11.5 requires `pydantic-core==2.33.2`, and
+   `uv lock --upgrade-package pydantic-core` alone left 2.33.2, which has no 3.15 wheel
+   and whose PyO3 0.24 refuses the build. `uv.lock` records a dependency's name but not
+   its specifier, so the script reads the specifier from PyPI's JSON API for the locked
+   release (pypi.org packages only; offline, no pinner is named).
+   A **broken venv** (interpreter gone) is rebuilt only where a healthy one would be.
+   Below a lower `.python-version` it is a `Todo` pointing at the project's `Pin`
+   finding: rebuilt on the system minor, the next uv command in the project would
+   replace it and download the pinned minor. A broken `.venv` with no `uv.lock` has
+   nothing to be rebuilt from faithfully and runs nothing, so it is a `Fix`: `-Apply`
+   deletes it (never through a link, and not while a process runs from it).
    A rebuilt venv can still fail at the next commit when its `pre-commit` is the venv's
    own. An old locked `virtualenv` seeds hook environments with a pip that does not
    import on the new minor (`virtualenv` 20.34's pip 25.2 on 3.15:
@@ -138,12 +149,12 @@ Steps run in a fixed order that is **not** arbitrary:
    is that project's pin.
 6. **Runtimes** — re-audits backlinks (project venvs and `uv tool` environments, junction
    aliases resolved) and uninstalls managed runtimes with none. A runtime held only by
-   `uv tool` environments is a `Decision` that gives one move per tool:
+   `uv tool` environments is a `Todo` that gives one move per tool:
    `uv tool upgrade <tool> --python <minor>`. The minor is the newest one that tool's own
    `Requires-Python` allows, read from its installed metadata. It is **never** a blanket
    `--all --python <system minor>`. Measured: `mcp-zammad` caps at `<3.14`, so `--all`
    would have failed it, and its move was to 3.13. A runtime whose tools already sit on
-   the newest patch of the newest minor they allow is `OK`, not a `Decision`: their move
+   the newest patch of the newest minor they allow is `OK`, not a `Todo`: their move
    would land on that same runtime. Never use plain `--all` either: it
    upgrades packages only, and measured, it upgraded all 78 packages of a tool and left
    it on the same 3.12.12, still pinning that runtime. A tool that is running, often an
@@ -165,10 +176,13 @@ Steps run in a fixed order that is **not** arbitrary:
    If the old system Python was removed anyway, `winget uninstall` leaves its `Lib\` and
    `Scripts\` behind, and its PATH entries too. The pip-installed `uv.exe` there is a
    native binary, so it keeps working and quietly shadows the standalone uv, while every
-   other console script there points at a `python.exe` that is gone. The `Leftover`
+   other console script there points at a `python.exe` that is gone. A `uv tool` that
+   was still on it can no longer be moved with `uv tool upgrade <tool> --python <minor>`:
+   measured, that fails with "`<tool>` is missing a valid environment". Reinstall it
+   instead with `uv tool install --force --python <minor> <tool>`. The `Leftover`
    findings handle it in three parts:
    - **PATH** — a `Fix`: `-Apply` drops the user-PATH entries, but only when uv also lives
-     elsewhere. If the leftover holds the only uv, this is a `Decision`: install
+     elsewhere. If the leftover holds the only uv, this is a `Todo`: install
      standalone uv first. Machine-PATH entries need an elevated shell.
    - **Dead CLIs** — a `Decision`, grouped by the package that owns them, with evidence
      of which are still called. "Called" means a local script, task runner, MCP config
@@ -189,7 +203,22 @@ Steps run in a fixed order that is **not** arbitrary:
    without the dev group breaks a hook just as surely as an uninstall does. With a live
    `pre-commit` on PATH, re-running `pre-commit install` is a `Fix`. The script lifts its
    own git guards for that call, since pre-commit refuses to install while
-   `core.hooksPath` is set. Another app's private uv runtime is not a system Python. That
+   `core.hooksPath` is set.
+   **prek hooks** are never judged by pre-commit's template: a prek hook has no
+   `INSTALL_PYTHON`, and measured, a fresh one was reported as broken with
+   `pre-commit install` offered over it. That install moves prek's hook to
+   `pre-commit.legacy` and calls it from its own, and on Windows pre-commit cannot
+   start that `#!/bin/sh` script ("Executable `/bin/sh` not found"), so every commit
+   fails. A repo runs its hooks with prek when its hook is prek's, its
+   `pre-commit.legacy` is, it has a `prek.toml`, its `pyproject.toml` lists `prek`, or
+   its `CONTRIBUTING.md` says `prek install`. Such a repo with pre-commit's hook
+   installed is a `Fix`: `-Apply` runs
+   `prek install -f`, as the contributing guide does; `-f` also removes the legacy
+   hook, which prek would otherwise keep running. This is the runner drift
+   `python-project-audit` reports for the installed shim, so the two agree. A
+   `pre-commit.legacy` that is not prek's stays, as a `Todo` to inspect. A prek hook
+   whose prek is gone, with none on PATH, is a `Todo` to install prek.
+   Another app's private uv runtime is not a system Python. That
    covers one under a `cpython-3.x…` directory registered as `Astral/CPython…` (e.g.
    remio's) and its trampolines in uv's bin dir (`~\.local\bin\python3.11.exe`). Both
    are skipped; they belong to `dev-disk-reclaim`.
@@ -204,12 +233,20 @@ Steps run in a fixed order that is **not** arbitrary:
    prune skips. Only those older than an hour with no process running from them — a
    young one may be another uv's build in progress.
 
-### 3. Decisions
+### 3. Todos and decisions
+
+A `Todo` is not a question. Present all of them as one list, each with its project and
+the step its `Detail` names, grouped by kind: flags to pass (`-RebuildProject`,
+`-RepinProject`), checkouts or forks to update, lock bumps, commands to run. Then offer
+to do them in one confirmation. Name the origin owner of each rebuild and re-pin:
+rebuilding a repo runs its build code, and re-pinning a repo you do not own leaves a
+change you cannot upstream. Updating a checkout follows the rules below (fetch, never
+pull without a go-ahead, hand a conflict to the user).
 
 Present `Decision` findings as a multi-select (`AskUserQuestion`, `multiSelect: true`),
-one option per item, labeled with the project name and described from its `Detail` —
-include the origin owner — re-pinning a repo you do not own leaves a change you cannot
-upstream, and rebuilding one runs its build code. Then run exactly what was ticked:
+one option per item, labeled with the project name and described from its `Detail`.
+
+Then run exactly what was confirmed or ticked:
 
 ```powershell
 pwsh -File <skill-dir>/scripts/Repair-PythonUv.ps1 -Apply -RepinProject <dir>,<dir> -RebuildProject <dir>,<dir> `
@@ -224,11 +261,11 @@ compares against the remote:
 
 - A pin that is an **uncommitted local edit**, that the tracking branch changes, or that
   is older than what the remote default branches (`upstream`, `origin`) pin, is a
-  stale-checkout `Decision` — even when `requires-python` would make a managed runtime
+  stale-checkout `Todo` — even when `requires-python` would make a managed runtime
   legitimate, since that cap is exactly what hid a local `3.12` edit in a repo whose
   `main` pins `3.13`. Never `-RepinProject`.
 - A venv whose checkout is behind its tracking branch in `.python-version`,
-  `pyproject.toml` or `uv.lock` is a `Decision` too, and `-RebuildProject` refuses it: a
+  `pyproject.toml` or `uv.lock` is a `Todo` too, and `-RebuildProject` refuses it: a
   rebuild would build the old lock. The same holds when a remote default branch changed
   one of those files after the checkout's branch forked off it. A feature branch level
   with its own tracking branch looks current, while the re-pin or lock bump landed on
@@ -242,12 +279,12 @@ compares against the remote:
   none, the GitHub parent `gh api repos/<owner>/<repo>` reports. That parent is fetched
   into the private ref `refs/python-uv-doctor/parent`; no remote is added. If the parent
   changed `.python-version`, `pyproject.toml` or `uv.lock` since the fork's merge base,
-  the pin or venv is a "resync the fork first" `Decision`, and `-RepinProject` and
+  the pin or venv is a "resync the fork first" `Todo`, and `-RepinProject` and
   `-RebuildProject` refuse it. Upstream has often already done the re-pin or lock bump.
   Making it locally adds a redundant edit that then conflicts with the resync.
   (`dicom-mcp`: upstream's lock already had a 3.14-ready `pydantic-core`, while the
   fork's needed a "fix".)
-- **A fork that never took back its own merged PRs** is a `Fork` `Decision`. This check
+- **A fork that never took back its own merged PRs** is a `Fork` `Todo`. This check
   runs only on repos that already have a pin or venv finding, so no repo is fetched or
   queried just for it. That keeps git and gh out of repos where there's nothing to fix,
   and that's also where a missed realignment matters: under the fix about to be judged. The PRs are the user's PRs the
@@ -292,7 +329,7 @@ reading files only:
   `git config --file … --no-includes`.
 
 A denylist of dangerous keys is never complete, so an unknown key fails closed: the
-repo becomes a `Git` `Decision` naming the keys, no git runs in it, and its pins and
+repo becomes a `Git` `Todo` naming the keys, no git runs in it, and its pins and
 venvs count as stale. When a harmless tool key turns up there, such as `glab-resolved-*`
 or GitKraken's `gk-*`, extend the allowlist; never switch it to a denylist. Every git
 call then names the vetted repo (`--git-dir`/`--work-tree`, and `GIT_DIR` for
@@ -314,12 +351,13 @@ runtime alive: step 6 does not uninstall a runtime a venv still points at.
 
 The edits stay uncommitted. Never commit them as part of this skill.
 
-Other decisions: a venv without `uv.lock` (cannot be rebuilt faithfully — keep or delete
-it by hand), an MCP config pinning `--python 3.x` (edit the config), a runtime kept only
+Other todos: an MCP config pinning `--python 3.x` (edit the config), a runtime kept only
 by `uv tool` environments (run the `uv tool upgrade … --python` command its detail names,
-then re-run), an older system Python (run the uninstall command its detail names once
-nothing listed still uses it), and, where no package manager is available, a missing or
-outdated system Python (install the named minor, then re-run).
+then re-run), and, where no package manager is available, a missing or outdated system
+Python (install the named minor, then re-run). Other decisions: a working venv without
+`uv.lock` (cannot be rebuilt faithfully — keep it, or delete it by hand), and an older
+system Python (run the uninstall command its detail names once nothing listed still uses
+it). A broken one without `uv.lock` is no decision: `-Apply` deletes it (step 4).
 
 ### 4. Blocked items
 

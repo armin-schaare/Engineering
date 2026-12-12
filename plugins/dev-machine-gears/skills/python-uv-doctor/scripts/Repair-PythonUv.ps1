@@ -13,21 +13,26 @@
       1. Guard       PIP_REQUIRE_VIRTUALENV=true, persisted for the user
       2. Preference   python-preference = "system" in the user-level uv.toml
       3. Global pin   `uv python pin --global <newest system minor>`
-      4. Venvs        rebuilds the uv-locked project venvs named in -RebuildProject
+      4. Venvs        rebuilds the uv-locked project venvs named in -RebuildProject;
+                      deletes a .venv whose interpreter is gone and that has no uv.lock
       5. Upgrade      `uv python upgrade <minor>` for managed minors still in use
       6. Runtimes     uninstalls managed runtimes nothing points at any more
       7. Cache        `uv cache prune`, unless a process is running out of the cache; then
                       deletes stale leaked build envs (builds-v0\.tmp*), which prune skips
 
-    Never done automatically -- reported for a human to decide:
+    Never done automatically. A Todo names the one next step; a Decision has real
+    alternatives for a human to weigh:
 
-      * .python-version pins below the system minor (tracked files in someone's repo);
-        rewrite chosen ones with -RepinProject.
-      * venv rebuilds. `uv sync` runs the project's build backend and the build scripts
-        of its source-only dependencies, so it executes code from that repo -- rebuild
-        chosen ones with -RebuildProject.
-      * venvs that cannot be rebuilt (no uv.lock), and MCP launchers pinning --python.
-      * older system Pythons, which may serve tools outside the scanned roots.
+      * Todo: .python-version pins below the system minor (tracked files in someone's
+        repo); rewrite chosen ones with -RepinProject.
+      * Todo: venv rebuilds. `uv sync` runs the project's build backend and the build
+        scripts of its source-only dependencies, so it executes code from that repo --
+        rebuild chosen ones with -RebuildProject.
+      * Todo: checkouts or forks behind their remote, lock bumps, MCP launchers pinning
+        --python, uv tools to move.
+      * Decision: working venvs that cannot be rebuilt (no uv.lock).
+      * Decision: older system Pythons, which may serve tools outside the scanned roots,
+        and dead CLIs of an uninstalled one.
       * anything held by a running process. Processes are named, never killed.
 
     Runs on Windows, macOS and Linux (PowerShell 7).
@@ -101,7 +106,9 @@ $PathCmp = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [Str
 $Findings = [System.Collections.Generic.List[object]]::new()
 
 function Add-Finding {
-    # Status: OK | Fix (Apply does it) | Done (Apply did it) | Decision | Blocked | Failed
+    # Status: OK | Fix (Apply does it) | Done (Apply did it) | Todo (one known next step the
+    # script will not take on its own: a flag to pass, a checkout to update, a command to
+    # run) | Decision (real alternatives only the user can weigh) | Blocked | Failed
     param([string]$Step, [string]$Status, [string]$Subject, [string]$Detail, [string]$Path)
     $Findings.Add([pscustomobject]@{ Step = $Step; Status = $Status; Subject = $Subject; Detail = $Detail; Path = $Path })
 }
@@ -650,18 +657,63 @@ function Get-LockSourceBuild {
     }
 }
 
+$PinnerCache = @{}
+function Get-ExactPinner {
+    <#
+      Locked packages whose locked release requires $Name with `==`. Bumping $Name alone
+      then resolves to the same version, so the bump has to name the pinner. Measured:
+      pydantic 2.11.5 requires pydantic-core==2.33.2, so `uv lock --upgrade-package
+      pydantic-core` left 2.33.2 (no 3.15 wheel, PyO3 0.24 refuses the build) in place.
+      uv.lock records a dependency's name, not its specifier, so the specifier comes from
+      PyPI's JSON API for the locked release; nothing of the repo runs. Only packages
+      locked from pypi.org are asked. Offline, or on another index, no pinner is named.
+    #>
+    param([string]$Lock, [string]$Name)
+    $norm = { param($n) ($n -replace '[-_.]+', '-').ToLowerInvariant() }
+    $want = & $norm $Name
+    foreach ($block in (Get-Content -LiteralPath $Lock -Raw) -split '(?m)^\[\[package\]\]') {
+        if ($block -notmatch '(?m)^source = \{ registry = "https://pypi\.org/simple" \}') { continue }
+        if ($block -notmatch '(?ms)^dependencies = \[(.*?)^\]') { continue }
+        $deps = @([regex]::Matches($Matches[1], 'name = "([^"]+)"') | ForEach-Object { & $norm $_.Groups[1].Value })
+        if ($want -notin $deps) { continue }
+        if ($block -notmatch '(?m)^name = "([^"]+)"') { continue }
+        $dep = $Matches[1]
+        if ($block -notmatch '(?m)^version = "([^"]+)"') { continue }
+        $key = "$dep==$($Matches[1])"
+        if (-not $PinnerCache.ContainsKey($key)) {
+            $PinnerCache[$key] = try { @((Invoke-RestMethod "https://pypi.org/pypi/$dep/$($Matches[1])/json" -TimeoutSec 10).info.requires_dist) } catch { @() }
+        }
+        $exact = $PinnerCache[$key] | Where-Object {
+            $_ -match '^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*\(?\s*===?\s*[^,;]+\)?\s*(;|$)' -and (& $norm $Matches[1]) -eq $want
+        }
+        if ($exact) { $dep }
+    }
+}
+
+function Get-UpgradeCommand {
+    # `uv lock --upgrade-package ...` for these packages plus whatever pins one of them exactly.
+    param([string]$Proj, [string[]]$Names)
+    $lock = Join-Path $Proj 'uv.lock'
+    $pinners = if (Test-RegularFile $lock) {
+        foreach ($n in $Names) { foreach ($p in Get-ExactPinner $lock $n) { [pscustomobject]@{ Pinner = $p; Of = $n } } }
+    }
+    $all = @($Names) + @($pinners.Pinner) | Where-Object { $_ } | Select-Object -Unique
+    $why = if ($pinners) { " ($(($pinners | ForEach-Object { "$($_.Pinner) pins $($_.Of) exactly" }) -join '; '))" }
+    "uv lock $(($all | ForEach-Object { "--upgrade-package $_" }) -join ' ')$why"
+}
+
 function Get-SourceBuildNote {
     param([string]$Proj, [string]$Minor)
     $pkgs = @(Get-LockSourceBuild $Proj $Minor)
     if ($pkgs) {
-        "; its lock has no $Minor wheel for $($pkgs -join ', ') -- a sync builds them from source, and a compiled one usually refuses a new minor; bump them first: uv lock $(($pkgs | ForEach-Object { "--upgrade-package $($_.Split(' ')[0])" }) -join ' ') (an uncommitted lock change)"
+        "; its lock has no $Minor wheel for $($pkgs -join ', ') -- a sync builds them from source, and a compiled one usually refuses a new minor; bump them first: $(Get-UpgradeCommand $Proj @($pkgs | ForEach-Object { $_.Split(' ')[0] })) (an uncommitted lock change)"
     }
 }
 
 function Get-LockBlockerNote {
     param([string]$Proj, [string]$Blocker, [string]$Minor)
     $remedy = if ($fork = Get-ForkNote (Get-CheckoutState $Proj)) { $fork }
-              else { "move it forward: uv lock --upgrade-package $($Blocker.Split(' ')[0]) in that project (an uncommitted lock change; it helps once a release with a $Minor wheel exists)" }
+              else { "move it forward: $(Get-UpgradeCommand $Proj @($Blocker.Split(' ')[0])) in that project (an uncommitted lock change; it helps once a release with a $Minor wheel exists)" }
     "uv.lock pins $Blocker, which has no $Minor wheel and does not build -- $remedy"
 }
 
@@ -841,7 +893,7 @@ if (-not $latestMinor) {
 } elseif (-not $SystemMinor -or $SystemMinor -lt $latestMinor) {
     $cmd = if ($IsWindows) { "winget install --id $pkgId --scope user" } elseif ($IsMacOS) { "brew install $pkgId" } else { "your distro's python$latestMinor package (or deadsnakes)" }
     if (-not $hasPm) {
-        Add-Finding 'System' 'Decision' "system Python -> $latestMinor" "currently: $sysNow -- install $latestMinor ($cmd), then re-run"
+        Add-Finding 'System' 'Todo' "system Python -> $latestMinor" "currently: $sysNow -- install $latestMinor ($cmd), then re-run"
     } elseif ($Apply) {
         $out = if ($IsWindows) { winget install --id $pkgId --scope user @wingetArgs 2>&1 } else { brew install $pkgId 2>&1 }
         $ok = $LASTEXITCODE -eq 0
@@ -917,7 +969,7 @@ $prefRx = '(?m)^\s*python-preference\s*=\s*"([^"]*)"\s*$'
 $curPref = if ($tomlText -match $prefRx) { $Matches[1] } else { $null }
 if (-not $SystemMinor) {
     $hint = if ($IsWindows) { 'winget install Python.Python.3.14' } elseif ($IsMacOS) { 'brew install python' } else { 'your distro package manager' }
-    Add-Finding 'Preference' 'Decision' 'no system Python' "uv has nothing to prefer over its own downloads. Install one ($hint), then re-run."
+    Add-Finding 'Preference' 'Todo' 'no system Python' "uv has nothing to prefer over its own downloads. Install one ($hint), then re-run."
 } elseif ($curPref -eq 'system') {
     Add-Finding 'Preference' 'OK' 'python-preference = "system"' $uvToml
 } elseif ($Apply) {
@@ -937,7 +989,7 @@ if (-not $SystemMinor) {
 $globalPinFile = Join-Path $UvConfigDir '.python-version'
 $curPin = if (Test-Path -LiteralPath $globalPinFile) { (Get-Content -LiteralPath $globalPinFile -TotalCount 1).Trim() }
 if (-not $BaselineMinor) {
-    Add-Finding 'GlobalPin' 'Decision' 'no Python at all' 'Install a system Python first.'
+    Add-Finding 'GlobalPin' 'Todo' 'no Python at all' 'Install a system Python first.'
 } elseif ($curPin -and (Get-Minor $curPin) -eq $BaselineMinor) {
     Add-Finding 'GlobalPin' 'OK' "global pin $curPin" $globalPinFile
 } elseif ($Apply) {
@@ -986,7 +1038,12 @@ $venvs = foreach ($cfg in $venvCfgs) {
                   (Split-Path ($c['home'] -replace '[\\/](bin|Scripts)$', '') -Leaf) -match '^[a-z]+-\d+\.\d+\.\d+' -and
                   ($managed | Where-Object { (Get-Minor $_.Version) -eq $minor -and [version]$_.Version -gt $patch })
     $capped = $isManaged -and $target -and -not $replaceable -and ($minor -lt $target -or $onOldPatch)
-    $rebuild = -not $unc -and ((Split-Path $venvDir -Leaf) -eq '.venv') -and $lock -and ($broken -or (($isManaged -or $oldSystem) -and $replaceable) -or $capped)
+    # A broken venv is rebuilt only where a healthy one would be: on the minor its pin and
+    # requires-python allow. Rebuilt on the system minor against a lower pin, the next uv
+    # command in the project replaces it and downloads the pinned minor -- the very runtime
+    # this script exists to keep away.
+    $rebuild = -not $unc -and ((Split-Path $venvDir -Leaf) -eq '.venv') -and $lock -and ((($broken -or $isManaged -or $oldSystem) -and $replaceable) -or $capped -or
+                ($broken -and -not $SystemMinor -and -not $pin))
     # A rebuild from a checkout behind its upstream builds the old lock, and may redo a
     # rebuild or re-pin already pushed from another machine. Update first. A venv kept on
     # a managed runtime or an older system Python by its cap or pin is checked too: the
@@ -1020,13 +1077,35 @@ foreach ($v in $venvs | Where-Object { $_.Managed -or $_.Broken -or $_.OldSystem
            else { "on uv-managed $($v.Minor)" }
     $onText = if ($v.Broken -and -not $SystemMinor) { 'a fresh runtime' } elseif ($v.Capped) { "uv-managed $($v.Target) (minor alias, follows uv python upgrade)" } else { "system $SystemMinor" }
     if (-not $v.Rebuild) {
+        $isDotVenv = (Split-Path $v.Venv -Leaf) -eq '.venv'
+        if ($v.Broken -and -not $v.Unc -and $isDotVenv -and -not $v.Locked) {
+            <#
+              Its interpreter is gone, so it runs nothing, and with no uv.lock there is
+              nothing to rebuild it from faithfully: delete it. The project recreates it
+              from its own requirements when next worked on. Never through a link: a
+              recursive delete must not reach outside the project.
+            #>
+            $item = Get-Item -LiteralPath $v.Venv -Force -ErrorAction SilentlyContinue
+            if ($item.LinkType) { Add-Finding 'Venv' 'Decision' $v.Venv "$why; no uv.lock, but .venv is a $($item.LinkType) to $($item.Target) -- inspect it; not deleted" $v.Venv; continue }
+            if (-not $Apply) { Add-Finding 'Venv' 'Fix' $v.Venv "$why; no uv.lock to rebuild it from -- delete the dead venv" $v.Venv; continue }
+            $holders = @(Get-ProcessUnder @($v.Venv))
+            if ($holders) { Add-Finding 'Venv' 'Blocked' $v.Venv "in use by PID $(($holders.Id) -join ', ') ($(($holders.ProcessName | Sort-Object -Unique) -join ', '))" $v.Venv; continue }
+            Remove-Item -LiteralPath $v.Venv -Recurse -Force -ErrorAction SilentlyContinue
+            $gone = -not (Test-Path -LiteralPath $v.Venv)
+            Add-Finding 'Venv' $(if ($gone) { 'Done' } else { 'Failed' }) $v.Venv "$why; no uv.lock -- $(if ($gone) { 'deleted the dead venv' } else { 'could not delete all of the dead venv' })" $v.Venv
+            $v.HomeReal = $null
+            continue
+        }
         $reason = if ($v.Unc) { "home is not a plain local path ($($v.Unc)), not followed -- inspect this venv, it may be planted" }
                   elseif ($v.Stale) { "$($v.Stale) -- bring the checkout up to date (pull, merge the default branch or switch to it, or resync the fork), then re-run" }
-                  elseif ((Split-Path $v.Venv -Leaf) -ne '.venv') { 'not a project .venv' }
-                  elseif (-not $v.Locked) { 'no uv.lock -- cannot be rebuilt faithfully' }
+                  elseif (-not $isDotVenv) { 'not a project .venv' }
+                  elseif (-not $v.Locked) { 'no uv.lock -- cannot be rebuilt faithfully; delete it by hand if unused' }
+                  elseif ($v.Pin -and $v.Broken) { "pinned to $($v.Pin) by .python-version, so a rebuild on $SystemMinor would be replaced by the next uv command here -- settle the project's Pin finding first, then re-run" }
                   elseif ($v.Pin) { "pinned to $($v.Pin) by .python-version" }
+                  elseif ($v.Broken) { "requires-python '$($v.Requires)' excludes $SystemMinor -- recreate it with uv sync in the project, which fetches a runtime the project allows" }
                   else { "requires-python '$($v.Requires)' excludes $SystemMinor" }
-        $status = if ($v.Broken -or -not $v.Locked -or $v.Stale) { 'Decision' } else { 'OK' }
+        $status = if ($v.Stale -or ($v.Broken -and $isDotVenv -and -not $v.Unc)) { 'Todo' }
+                  elseif ($v.Broken -or -not $v.Locked) { 'Decision' } else { 'OK' }
         Add-Finding 'Venv' $status $v.Venv "$why; kept: $reason" $v.Venv
         continue
     }
@@ -1034,12 +1113,12 @@ foreach ($v in $venvs | Where-Object { $_.Managed -or $_.Broken -or $_.OldSystem
     if ($blocker = Get-LockBlocker $v.Project $tgt) {
         # Not rebuildable after all, so it also keeps counting as a user of its interpreter.
         $v.Rebuild = $false
-        Add-Finding 'Venv' 'Decision' $v.Venv "$why; kept: $(Get-LockBlockerNote $v.Project $blocker $tgt); then re-run with -RebuildProject" $v.Venv
+        Add-Finding 'Venv' 'Todo' $v.Venv "$why; kept: $(Get-LockBlockerNote $v.Project $blocker $tgt); then re-run with -RebuildProject" $v.Venv
         continue
     }
     if ((Resolve-RealPath $v.Project) -notin $rebuildWanted) {
         $owner = Get-OriginOwner $v.Project
-        Add-Finding 'Venv' 'Decision' $v.Venv "$why; rebuildable on $onText$(if ($owner) { " (origin owner: $owner)" }) -- uv sync runs this repo's build code; pass -RebuildProject to rebuild$(Get-SourceBuildNote $v.Project $tgt)" $v.Venv
+        Add-Finding 'Venv' 'Todo' $v.Venv "$why; rebuildable on $onText$(if ($owner) { " (origin owner: $owner)" }) -- uv sync runs this repo's build code; pass -RebuildProject to rebuild$(Get-SourceBuildNote $v.Project $tgt)" $v.Venv
         continue
     }
     if (-not $Apply) {
@@ -1160,13 +1239,13 @@ foreach ($pf in $pins) {
     $gitNote = if ($notes) { " [$($notes -join '; ')$($st.FetchNote)]" } else { '' }
     if ($stale) {
         # Checked before requires-python: a legitimate cap must not hide a stale pin.
-        Add-Finding 'Pin' 'Decision' $proj "pins $pin locally, but the checkout is not what the repo pins$gitNote -- revert the pin (git checkout -- .python-version) and/or update the checkout, then re-run; do not re-pin" $proj
+        Add-Finding 'Pin' 'Todo' $proj "pins $pin locally, but the checkout is not what the repo pins$gitNote -- revert the pin (git checkout -- .python-version) and/or update the checkout, then re-run; do not re-pin" $proj
         continue
     }
     $fork = Get-ForkNote $st
     if ($fork) {
         # Upstream may already have re-pinned, or moved the lock past what blocks the system minor.
-        Add-Finding 'Pin' 'Decision' $proj "pins $pin; $fork$gitNote -- do not re-pin before that" $proj
+        Add-Finding 'Pin' 'Todo' $proj "pins $pin; $fork$gitNote -- do not re-pin before that" $proj
         continue
     }
     if (-not (Test-MinorAllowed $req $SystemMinor)) {
@@ -1174,12 +1253,12 @@ foreach ($pf in $pins) {
         continue
     }
     if ($blocker = Get-LockBlocker $proj "$SystemMinor") {
-        Add-Finding 'Pin' 'Decision' $proj "pins $pin; a re-pin to $SystemMinor would leave this project unable to sync: $(Get-LockBlockerNote $proj $blocker "$SystemMinor")$gitNote -- do not re-pin before that" $proj
+        Add-Finding 'Pin' 'Todo' $proj "pins $pin; a re-pin to $SystemMinor would leave this project unable to sync: $(Get-LockBlockerNote $proj $blocker "$SystemMinor")$gitNote -- do not re-pin before that" $proj
         continue
     }
     $repinnable[(Resolve-RealPath $proj)] = $pf
     $owner = Get-OriginOwner $proj
-    Add-Finding 'Pin' 'Decision' $proj "pins $pin, though requires-python '$req' allows $SystemMinor$(if ($owner) { " (origin owner: $owner)" }) -- any uv command here downloads $pm$gitNote$(Get-SourceBuildNote $proj "$SystemMinor")" $proj
+    Add-Finding 'Pin' 'Todo' $proj "pins $pin, though requires-python '$req' allows $SystemMinor$(if ($owner) { " (origin owner: $owner)" }) -- any uv command here downloads $pm$gitNote$(Get-SourceBuildNote $proj "$SystemMinor")" $proj
 }
 foreach ($rp in $RepinProject) {
     $key = Resolve-RealPath $rp
@@ -1220,7 +1299,7 @@ foreach ($rr in $repoRoots) {
     $root = $rr.Root
     $st = $CheckoutCache[$rr.Proj]
     if ($st.Untrusted) {
-        Add-Finding 'Git' 'Decision' $root "its git config runs commands or reaches the network on its own ($($st.Untrusted)), so the doctor ran no git here -- inspect .git/config; if the keys are yours, this repo is simply skipped" $root
+        Add-Finding 'Git' 'Todo' $root "its git config runs commands or reaches the network on its own ($($st.Untrusted)), so the doctor ran no git here -- inspect .git/config; if the keys are yours, this repo is simply skipped" $root
         continue
     }
     if (-not $st -or -not $st.MissedPrs) { continue }
@@ -1228,7 +1307,7 @@ foreach ($rr in $repoRoots) {
     # venv and pin findings say so.
     if ($st.ForkRemoteBehind -eq 0) { continue }
     $files = if ($st.ParentChanged) { ", among them changes to $($st.ParentChanged -join ', ')" } else { '' }
-    Add-Finding 'Fork' 'Decision' $root "not realigned with its parent $($st.Parent) since it merged your PR(s) $($st.MissedPrs -join ', '): $($st.ParentBehind) commit(s) behind$files$($st.FetchNote) -- merge the parent into the fork's default branch (check git merge-tree --write-tree --name-only HEAD <parent> first; hand conflicts to the user), push, then re-run" $root
+    Add-Finding 'Fork' 'Todo' $root "not realigned with its parent $($st.Parent) since it merged your PR(s) $($st.MissedPrs -join ', '): $($st.ParentBehind) commit(s) behind$files$($st.FetchNote) -- merge the parent into the fork's default branch (check git merge-tree --write-tree --name-only HEAD <parent> first; hand conflicts to the user), push, then re-run" $root
 }
 
 #endregion
@@ -1247,7 +1326,7 @@ foreach ($f in $mcpConfigs | Where-Object { $_ -and (Test-Path -LiteralPath $_) 
     foreach ($h in $hits) {
         $ver = $h.Matches[0].Groups[2].Value + $h.Matches[0].Groups[3].Value
         if ($SystemMinor -and (Get-Minor $ver) -lt $SystemMinor) {
-            Add-Finding 'McpLauncher' 'Decision' $f "line $($h.LineNumber) pins Python $ver -- each launch keeps that runtime alive" $f
+            Add-Finding 'McpLauncher' 'Todo' $f "line $($h.LineNumber) pins Python $ver -- each launch keeps that runtime alive" $f
         }
     }
 }
@@ -1321,7 +1400,7 @@ foreach ($rt in $managed) {
             Add-Finding 'Runtime' 'OK' $rt.Key "kept, used by $(($users.By | Sort-Object -Unique) -join '; ') -- already the newest minor allowed by requires-python $(($moves | ForEach-Object { "'$($_.Spec)'" } | Sort-Object -Unique) -join ', ')" $rt.Dir
             continue
         }
-        Add-Finding 'Runtime' 'Decision' $rt.Key "kept only by $(($users.By | Sort-Object -Unique) -join '; ') -- $(Get-ToolMoveText $moves), then re-run" $rt.Dir
+        Add-Finding 'Runtime' 'Todo' $rt.Key "kept only by $(($users.By | Sort-Object -Unique) -join '; ') -- $(Get-ToolMoveText $moves), then re-run" $rt.Dir
         continue
     }
     if ($users -or $isBaseline) {
@@ -1447,11 +1526,35 @@ function Get-CliUsage {
     [pscustomobject]@{ Usage = $usage; PreCommit = $(if ('pre-commit' -in $Names) { Get-PreCommitHook $Roots }) }
 }
 
+function Test-UsesPrek {
+    # Whether a repo runs its hooks with prek rather than pre-commit. Both read the same
+    # .pre-commit-config.yaml, so the config alone does not tell; the dev dependencies,
+    # a prek.toml, the contributing guide or prek's own hook moved aside do.
+    param([string]$Dir, [string]$LegacyText)
+    if ($LegacyText -match 'File generated by prek') { return $true }
+    if (Test-RegularFile (Join-Path $Dir 'prek.toml')) { return $true }
+    $py = Join-Path $Dir 'pyproject.toml'
+    if ((Test-RegularFile $py) -and (Select-String -LiteralPath $py -Pattern '["'']prek(?=[\s"''<>=~!;\[]|$)' -Quiet)) { return $true }
+    $cg = Join-Path $Dir 'CONTRIBUTING.md'
+    (Test-RegularFile $cg) -and [bool](Select-String -LiteralPath $cg -Pattern '\bprek install\b' -Quiet)
+}
+
 function Get-PreCommitHook {
-    # Repos with a pre-commit config, and those whose installed hook cannot run on its own
-    # recorded interpreter (gone, or without pre_commit).
+    <#
+      Repos with a pre-commit config; those whose pre-commit hook cannot run on its own
+      recorded interpreter (gone, or without pre_commit); and those that run their hooks
+      with prek but whose hook is not a working prek one. A prek hook has no
+      INSTALL_PYTHON, so it must never be judged by pre-commit's template: measured, a
+      fresh prek hook was reported as broken and `pre-commit install` was offered over it.
+      Run over a prek hook, that install moves prek's hook to pre-commit.legacy and calls
+      it from its own; on Windows pre-commit cannot start that `#!/bin/sh` script
+      ("Executable `/bin/sh` not found"), so every commit fails. It is also the runner
+      drift python-project-audit reports.
+    #>
     param([string[]]$Roots)
     $cfgs = @(Get-ChildItem $Roots -Depth 2 -Filter '.pre-commit-config.yaml' -File -Force -ErrorAction SilentlyContinue)
+    $prekOnPath = [bool](Get-Command prek -CommandType Application -ErrorAction SilentlyContinue)
+    $prek = [System.Collections.Generic.List[object]]::new()
     $fallback = @(foreach ($c in $cfgs) {
         # Through the vetted git dir, never <repo>\.git\hooks directly: a .git symlink to
         # \\host\share would be followed on the way to the hook, and Test-RegularFile only
@@ -1460,6 +1563,22 @@ function Get-PreCommitHook {
         if (-not $t -or -not $t.Safe -or -not $t.CommonDir) { continue }
         $hook = Join-Path $t.CommonDir 'hooks/pre-commit'
         if (-not (Test-LocalOnlyPath $hook) -or -not (Test-RegularFile $hook)) { continue }
+        $hookText = Get-Content -LiteralPath $hook -Raw
+        $legacy = Join-Path $t.CommonDir 'hooks/pre-commit.legacy'
+        $legacyText = if ((Test-LocalOnlyPath $legacy) -and (Test-RegularFile $legacy)) { Get-Content -LiteralPath $legacy -Raw }
+        if ($hookText -match 'File generated by prek') {
+            # Same caution as INSTALL_PYTHON below: the path is never touched unless local.
+            $pp = if ($hookText -match '(?m)^PREK="([^"\r\n]*)"') { $Matches[1] }
+            $live = $prekOnPath -or ($pp -and (Test-LocalOnlyPath $pp) -and (Test-Path -LiteralPath $pp -PathType Leaf))
+            if (-not $live) { $prek.Add([pscustomobject]@{ Root = $c.DirectoryName; Why = 'its prek hook names a prek that is gone, and no prek is on PATH'; Legacy = $null; LegacyIsPrek = $false }) }
+            continue
+        }
+        if (Test-UsesPrek $c.DirectoryName $legacyText) {
+            $legacyIsPrek = $legacyText -match 'File generated by prek'
+            $why = "pre-commit's hook is installed, though the repo runs its hooks with prek$(if ($legacyIsPrek) { "; it calls prek's own hook as pre-commit.legacy, which pre-commit cannot start on Windows (/bin/sh)" })"
+            $prek.Add([pscustomobject]@{ Root = $c.DirectoryName; Why = $why; Legacy = $(if ($legacyText) { $legacy }); LegacyIsPrek = $legacyIsPrek })
+            continue
+        }
         $ip = Select-String -LiteralPath $hook -Pattern "^INSTALL_PYTHON='?([^'\r\n]*)" | ForEach-Object { $_.Matches[0].Groups[1].Value } | Select-Object -First 1
         # The path comes from a file in someone's repo: never run it, and never touch it
         # unless it is local -- a Test-Path on \\host\share alone hands that host the NTLM
@@ -1475,7 +1594,7 @@ function Get-PreCommitHook {
         $marker = $site | ForEach-Object { Join-Path $_ 'pre_commit/__init__.py' } | Where-Object { (Test-LocalOnlyPath $_) -and (Test-RegularFile $_) }
         if (-not $marker) { $c.DirectoryName }
     })
-    [pscustomobject]@{ Configs = $cfgs.Count; Fallback = $fallback }
+    [pscustomobject]@{ Configs = $cfgs.Count; Fallback = $fallback; Prek = $prek }
 }
 
 <#
@@ -1502,9 +1621,9 @@ if ($IsWindows) {
         $shadowNote = if ($uvs -and (Test-Under $uvs[0].Source $o)) { "uv resolves to its leftover $($uvs[0].Source)$(if ($uvElse) { ", shadowing $($uvElse[0].Source)" })" } else { $null }
         if ($entries) {
             if (-not $uvElse -and ($uvs | Where-Object { Test-Under $_.Source $o })) {
-                Add-Finding 'Leftover' 'Decision' "$leaf on PATH" "interpreter uninstalled, but uv runs only from its leftover $($uvs[0].Source) -- install standalone uv (winget install astral-sh.uv), then re-run" $o
+                Add-Finding 'Leftover' 'Todo' "$leaf on PATH" "interpreter uninstalled, but uv runs only from its leftover $($uvs[0].Source) -- install standalone uv (winget install astral-sh.uv), then re-run" $o
             } elseif ($entries | Where-Object Scope -eq 'Machine') {
-                Add-Finding 'Leftover' 'Decision' "$leaf on PATH" "interpreter uninstalled, but the machine PATH still lists $(($entries | Where-Object Scope -eq 'Machine').Entry -join '; ') -- remove from an elevated shell$(if ($shadowNote) { "; $shadowNote" })" $o
+                Add-Finding 'Leftover' 'Todo' "$leaf on PATH" "interpreter uninstalled, but the machine PATH still lists $(($entries | Where-Object Scope -eq 'Machine').Entry -join '; ') -- remove from an elevated shell$(if ($shadowNote) { "; $shadowNote" })" $o
             } elseif ($Apply) {
                 $kept = ($pathScopes.User -split ';' | Where-Object { $_ -and -not (& $isOrphanEntry $_) }) -join ';'
                 [Environment]::SetEnvironmentVariable('Path', $kept, 'User')
@@ -1553,7 +1672,7 @@ if ($IsWindows) {
         $stillOnPath = @(([Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')) -split ';' | Where-Object { & $isOrphanEntry $_ })
         $procs = @(Get-ProcessUnder @($o))
         if ((Resolve-RealPath $o) -notin $removeWanted) {
-            Add-Finding 'Leftover' 'Decision' "$leaf directory" "$o ($mb MB): Lib\ and Scripts\ of an uninstalled interpreter -- delete with -RemoveLeftover $o once the CLIs you want are reinstalled" $o
+            Add-Finding 'Leftover' 'Todo' "$leaf directory" "$o ($mb MB): Lib\ and Scripts\ of an uninstalled interpreter -- delete with -RemoveLeftover $o once the CLIs you want are reinstalled" $o
         } elseif ($stillOnPath -or $procs) {
             Add-Finding 'Leftover' 'Blocked' "$leaf directory" "not deleted: $(if ($stillOnPath) { "still on PATH ($($stillOnPath -join '; '))" } else { "PID $(($procs.Id) -join ', ') runs from it" })" $o
         } elseif ($Apply) {
@@ -1579,14 +1698,15 @@ $pc = @(Get-Command pre-commit -All -CommandType Application -ErrorAction Silent
         # Not a launcher left in the Scripts\ of an uninstalled Python.
         -not ($_.Source -match '[\\/]Python3\d+[\\/]Scripts[\\/]' -and -not (Test-Path -LiteralPath (Join-Path (Split-Path (Split-Path $_.Source)) 'python.exe')))
     })[0]
-foreach ($r in (Get-PreCommitHook $ProjectRoot).Fallback) {
+$hookState = Get-PreCommitHook $ProjectRoot
+foreach ($r in $hookState.Fallback) {
     $name = Split-Path $r -Leaf
     $t = Get-RepoTrust $r
     if (-not $t) { continue }
     if (-not $t.Safe) {
-        Add-Finding 'Hooks' 'Decision' "pre-commit hook in $name" "its hook is broken, but its git config is not trusted ($($t.Why)), so pre-commit install is not run here -- inspect .git/config" $r
+        Add-Finding 'Hooks' 'Todo' "pre-commit hook in $name" "its hook is broken, but its git config is not trusted ($($t.Why)), so pre-commit install is not run here -- inspect .git/config" $r
     } elseif (-not $pc) {
-        Add-Finding 'Hooks' 'Decision' "pre-commit hook in $name" "its INSTALL_PYTHON is gone or lacks pre_commit, and no working pre-commit is on PATH -- reinstall it (uv tool install --python $SystemMinor pre-commit), then re-run" $r
+        Add-Finding 'Hooks' 'Todo' "pre-commit hook in $name" "its INSTALL_PYTHON is gone or lacks pre_commit, and no working pre-commit is on PATH -- reinstall it (uv tool install --python $SystemMinor pre-commit), then re-run" $r
     } elseif (-not $Apply) {
         Add-Finding 'Hooks' 'Fix' "pre-commit hook in $name" "its INSTALL_PYTHON is gone or lacks pre_commit -- re-install with $($pc.Source)" $r
     } else {
@@ -1605,6 +1725,44 @@ foreach ($r in (Get-PreCommitHook $ProjectRoot).Fallback) {
             Set-GitGuard
         }
         Add-Finding 'Hooks' ($(if ($ok) { 'Done' } else { 'Failed' })) "pre-commit hook in $name" (($hout | Select-Object -Last 1) -join ' ') $r
+    }
+}
+
+<#
+  A repo that runs its hooks with prek gets prek's hook back, the way its contributing
+  guide installs it (`prek install -f`), never pre-commit's. `-f` also removes a
+  pre-commit.legacy, which prek would otherwise keep running after its own hooks
+  (git-hooks-knowledge, prek). One left by a pre-commit install over prek is prek's own
+  old hook and may go; one that is not prek's is someone's own hook, so prek install
+  is not run over it.
+#>
+$prekExe = @(Get-Command prek -All -CommandType Application -ErrorAction SilentlyContinue)[0]
+foreach ($p in $hookState.Prek) {
+    $r = $p.Root
+    $name = Split-Path $r -Leaf
+    $t = Get-RepoTrust $r
+    if (-not $t) { continue }
+    if (-not $t.Safe) {
+        Add-Finding 'Hooks' 'Todo' "prek hook in $name" "$($p.Why), but its git config is not trusted ($($t.Why)), so prek install is not run here -- inspect .git/config" $r
+    } elseif ($p.Legacy -and -not $p.LegacyIsPrek) {
+        Add-Finding 'Hooks' 'Todo' "prek hook in $name" "$($p.Why); its pre-commit.legacy is not prek's -- inspect $($p.Legacy), then prek install -f" $r
+    } elseif (-not $prekExe) {
+        Add-Finding 'Hooks' 'Todo' "prek hook in $name" "$($p.Why), and no prek is on PATH -- install it (uv tool install prek), then re-run" $r
+    } elseif (-not $Apply) {
+        Add-Finding 'Hooks' 'Fix' "prek hook in $name" "$($p.Why) -- re-install with $($prekExe.Source) install -f$(if ($p.Legacy) { ', which also removes the legacy hook' })" $r
+    } else {
+        Set-GitGuard -Except 'core.hooksPath'
+        $env:GIT_DIR = $t.GitDir; $env:GIT_WORK_TREE = $t.Root
+        try {
+            Push-Location $r
+            $hout = & $prekExe.Source install -f 2>&1
+            $ok = $LASTEXITCODE -eq 0
+        } finally {
+            Pop-Location
+            Remove-Item env:GIT_DIR, env:GIT_WORK_TREE -ErrorAction SilentlyContinue
+            Set-GitGuard
+        }
+        Add-Finding 'Hooks' ($(if ($ok) { 'Done' } else { 'Failed' })) "prek hook in $name" (($hout | Select-Object -Last 1) -join ' ') $r
     }
 }
 
@@ -1681,7 +1839,7 @@ if ($Json) {
     return
 }
 
-$colors = @{ OK = 'DarkGray'; Fix = 'Yellow'; Done = 'Green'; Decision = 'Cyan'; Blocked = 'Magenta'; Failed = 'Red' }
+$colors = @{ OK = 'DarkGray'; Fix = 'Yellow'; Done = 'Green'; Todo = 'White'; Decision = 'Cyan'; Blocked = 'Magenta'; Failed = 'Red' }
 Write-Host "`nPython/uv doctor -- $(if ($Apply) { 'APPLIED' } else { 'report only (pass -Apply to fix)' })"
 Write-Host "System Python: $(if ($systemPy) { "$($systemPy[0].version) ($($systemPy[0].path))" } else { 'none' })   Roots: $($ProjectRoot -join ', ')`n"
 foreach ($f in $Findings) {
