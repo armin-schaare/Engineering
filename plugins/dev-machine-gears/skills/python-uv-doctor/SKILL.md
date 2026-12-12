@@ -216,7 +216,10 @@ Steps run in a fixed order that is **not** arbitrary:
    `prek install -f`, as the contributing guide does; `-f` also removes the legacy
    hook, which prek would otherwise keep running. This is the runner drift
    `python-project-audit` reports for the installed shim, so the two agree. A
-   `pre-commit.legacy` that is not prek's stays, as a `Todo` to inspect. A prek hook
+   `pre-commit.legacy` that is not prek's stays, as a `Todo` to inspect, and so does a
+   hook that is neither prek's nor pre-commit's generated one (a hand-written hook,
+   husky's or lefthook's shim): both are recognized by their generator's header line,
+   since `prek install -f` would overwrite the one and delete the other. A prek hook
    whose prek is gone, with none on PATH, is a `Todo` to install prek.
    Another app's private uv runtime is not a system Python. That
    covers one under a `cpython-3.x…` directory registered as `Astral/CPython…` (e.g.
