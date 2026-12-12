@@ -120,6 +120,25 @@ Steps run in a fixed order that is **not** arbitrary:
    and whose PyO3 0.24 refuses the build. `uv.lock` records a dependency's name but not
    its specifier, so the script reads the specifier from PyPI's JSON API for the locked
    release (pypi.org packages only; offline, no pinner is named).
+   The command is a starting point, not a guarantee. uv keeps every package not named
+   at its locked version, so a bump can stop short of a release with the wheel: measured
+   2026-12-12, `--upgrade-package pydantic --upgrade-package pydantic-core` moved
+   `pydantic` only to 2.11.10, still pinning the wheel-less `pydantic-core` 2.33.2,
+   because pydantic 2.12 and later need a newer locked `typing-extensions`. After a
+   bump, check the lock for the target minor's wheels; if one is still missing,
+   `uv lock --dry-run --upgrade-package <pkg>==<latest>` lists what else must move.
+   The bump can also reach a release the project's other dependencies cannot run on:
+   in the same project, `fastmcp` 2.8 failed to import under pydantic 2.13 and later,
+   and the newest `fastmcp` 2.x pulled in `lupa`, which had no 3.15 wheel and did not
+   build. Smoke-test the import after the rebuild.
+   **Stop when the move needs migration work.** If the only lock that reaches the new
+   minor takes a framework to a new major release (here `fastmcp` 2 to 4), or code
+   changes for the new dependencies, the re-pin is no longer a todo: it is a migration
+   project for the repository's owner. Restore the pin, the lock and the venv
+   (`git checkout -- .python-version uv.lock`, then `uv sync --frozen`), confirm the
+   import works again, and report what blocks the move and what the migration would
+   take. The pinned runtime stays until then. The same holds when the stack does not
+   reach the new minor at all yet.
    A **broken venv** (interpreter gone) is rebuilt only where a healthy one would be.
    Below a lower `.python-version` it is a `Todo` pointing at the project's `Pin`
    finding: rebuilt on the system minor, the next uv command in the project would
@@ -291,6 +310,16 @@ compares against the remote:
   the pin or venv is a "resync the fork first" `Todo`, and `-RepinProject` and
   `-RebuildProject` refuse it. Upstream has often already done the re-pin or lock bump.
   Making it locally adds a redundant edit that then conflicts with the resync.
+  The detail always says whether the sync already happened from another machine: it
+  names any branch of the fork on `origin` that already contains all of the parent
+  branch (`upstream/main`), or says that none does. It names the remotes and branches
+  instead of saying "parent", which reads as jargon. It also lists the user's open PRs to the parent that touch
+  `.python-version`, `pyproject.toml` or `uv.lock`, with their mergeable state. Such
+  a PR may already carry the move, or have been overtaken by the parent. Measured
+  2026-12-12: a fork's FastMCP 4 + Python 3.14 PR sat open and conflicting after the
+  parent merged its own FastMCP 4 migration, crediting that PR, while keeping its
+  `<3.14` cap. Settle the PR first: rebase it onto the parent and keep only what the
+  parent lacks (here the Python cap), or close it. Then resync the fork.
   (`dicom-mcp`: upstream's lock already had a 3.14-ready `pydantic-core`, while the
   fork's needed a "fix".)
 - **A fork that never took back its own merged PRs** is a `Fork` `Todo`. This check

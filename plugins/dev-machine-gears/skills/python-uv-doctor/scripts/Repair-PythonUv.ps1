@@ -506,6 +506,14 @@ function Get-CheckoutState {
           merge, squash and rebase merges; without gh, GitHub's merge subject is the fallback.
         #>
         $missedPrs = @()
+        $openPrs = @()
+        $forkRefsWithParent = @()
+        if ($parentBehind) {
+            # Whether the resync already happened elsewhere (another machine): any branch on
+            # the fork's own remote that contains the parent. Said either way in the note.
+            $forkRefsWithParent = @(Invoke-RepoGit $trust for-each-ref --contains $parentRef --format='%(refname:short)' refs/remotes/origin 2>$null |
+                Where-Object { $_ -and $_ -ne 'origin/HEAD' -and $_ -ne 'origin' })
+        }
         if ($parentBehind) {
             $owner = Get-OriginOwner $Proj
             $missing = {
@@ -519,6 +527,16 @@ function Get-CheckoutState {
                 # Values bound with `=`, so neither can be read as a flag of its own.
                 $missedPrs = @(gh pr list --repo=$parentSlug --author=$owner --state=merged --limit=50 --json=number,mergeCommit --jq '.[] | select(.mergeCommit) | "\(.number) \(.mergeCommit.oid)"' 2>$null |
                     Where-Object { $_ -match '^(\d+) ([0-9a-f]{40})$' -and (& $missing $Matches[2]) } | ForEach-Object { "#$(($_ -split ' ')[0])" })
+                <#
+                  The user's own open PRs to the parent that touch the interpreter files. A
+                  resync or re-pin may already be in flight there -- or overtaken: measured,
+                  a fork's FastMCP 4 + Python 3.14 PR sat open and conflicting after the
+                  parent merged its own FastMCP 4 migration, crediting that PR, and kept its
+                  Python cap. The PR then needs rebasing onto the parent and shrinking to
+                  what the parent lacks, or closing, before the fork is resynced.
+                #>
+                $openPrs = @(gh pr list --repo=$parentSlug --author=$owner --state=open --limit=50 --json=number,title,mergeable,files --jq '.[] | select(any(.files[]; .path | test("^(pyproject\\.toml|uv\\.lock|\\.python-version)$"))) | "#\(.number) (\(.mergeable | ascii_downcase)): \(.title)"' 2>$null |
+                    Where-Object { $_ -match '^#\d+ \(' })
             } elseif ($owner) {
                 $missedPrs = @(Invoke-RepoGit $trust log --merges --format='%s' "HEAD..$parentRef" 2>$null |
                     Where-Object { $_ -match "^Merge pull request (#\d+) from $([regex]::Escape($owner))/" } | ForEach-Object { $Matches[1] })
@@ -551,6 +569,7 @@ function Get-CheckoutState {
             Upstream = $up; Behind = $behind; Ahead = $ahead; Changed = $changed; Defaults = @($defaults)
             ForkRemote = $forkRemote; ForkRemoteBehind = $forkRemoteBehind
             Parent = $parentName; ParentBehind = $parentBehind; ParentChanged = $parentChanged; MissedPrs = $missedPrs
+            OpenPrs = $openPrs; ForkRefsWithParent = $forkRefsWithParent
             # Said either way, so a reader never has to ask whether the remote was looked at.
             FetchNote = $(if ($NoFetch) { ' (NOT fetched: -NoFetch; remote state may be stale)' }
                           elseif ($fetchFailed) { ' (fetch failed; remote state as of the last fetch)' }
@@ -586,10 +605,18 @@ function Get-ForkNote {
           held all of upstream/master while the local master, left behind by a rewrite of
           the remote branch, was 9 behind it -- the fix was the checkout, not the fork.
         #>
+        # Plain words with the real names: "parent" alone reads as jargon. $State.Parent is
+        # the forked-from project's branch as fetched (upstream/main), the fork is origin.
+        $p = $State.Parent
+        $files = $State.ParentChanged -join ', '
         if ($State.ForkRemoteBehind -eq 0) {
-            "this checkout is $($State.ParentBehind) behind the fork's parent $($State.Parent), which changes $($State.ParentChanged -join ', '), but the fork's $($State.ForkRemote) already contains the parent -- update the checkout from $($State.ForkRemote); the fork itself needs no resync"
+            "this checkout lacks $($State.ParentBehind) commit(s) of $p (the project this fork was forked from), which change $files, but your fork's $($State.ForkRemote) already has them -- update the checkout from $($State.ForkRemote); the fork itself is in sync"
         } else {
-            "fork is $($State.ParentBehind) behind its parent $($State.Parent), which changes $($State.ParentChanged -join ', ') -- resync the fork first; a local re-pin or lock bump may redo what upstream already did"
+            # Said either way, so nobody has to wonder whether it was done on another machine.
+            $elsewhere = if ($State.ForkRefsWithParent) { " Already done from another machine: your fork's $(($State.ForkRefsWithParent) -join ', ') contains all of $p -- switch to or merge that branch instead of syncing again." }
+                         elseif ($State.ForkRemote) { " Not done from another machine either: no branch of your fork on origin contains all of $p yet." }
+            $prs = if ($State.OpenPrs) { " Your open pull request(s) to that project touch these files: $(($State.OpenPrs) -join '; ') -- settle them first: rebase onto $p and keep only what it lacks, or close." }
+            "your fork lacks $($State.ParentBehind) commit(s) of $p (the project it was forked from), which change $files -- sync the fork with $p first; a local re-pin or lock bump may redo what $p already did.$elsewhere$prs"
         }
     }
 }
