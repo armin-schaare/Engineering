@@ -1057,14 +1057,18 @@ $venvs = foreach ($cfg in $venvCfgs) {
       Measured: Zammad-MCP's .venv held 3.13.16 after 3.13.17 arrived for a uv tool.
     #>
     $target = if ($replaceable) { $SystemMinor }
-              elseif ($isManaged -and $SystemMinor -and -not $pin) {
+              elseif (($isManaged -or $broken) -and $SystemMinor -and -not $pin) {
                   foreach ($m in $SystemMinor.Minor..8) { if (Test-MinorAllowed $req ([version]"3.$m")) { [version]"3.$m"; break } }
               }
     $patch = if (($c['version_info'] ?? $c['version']) -match '^\s*(\d+\.\d+\.\d+)') { [version]$Matches[1] }
     $onOldPatch = $isManaged -and $target -and $minor -eq $target -and $patch -and
                   (Split-Path ($c['home'] -replace '[\\/](bin|Scripts)$', '') -Leaf) -match '^[a-z]+-\d+\.\d+\.\d+' -and
                   ($managed | Where-Object { (Get-Minor $_.Version) -eq $minor -and [version]$_.Version -gt $patch })
-    $capped = $isManaged -and $target -and -not $replaceable -and ($minor -lt $target -or $onOldPatch)
+    # A broken venv whose requires-python excludes the system minor goes to the newest
+    # minor the spec allows too, whatever its dead home was: measured, a venv left on an
+    # uninstalled system 3.14 by a project capped at <3.14 was otherwise only reported,
+    # and the next `uv run` rebuilt it on whichever older managed runtime was installed.
+    $capped = ($isManaged -or $broken) -and $target -and -not $replaceable -and ($broken -or $minor -lt $target -or $onOldPatch)
     # A broken venv is rebuilt only where a healthy one would be: on the minor its pin and
     # requires-python allow. Rebuilt on the system minor against a lower pin, the next uv
     # command in the project replaces it and downloads the pinned minor -- the very runtime
@@ -1177,9 +1181,16 @@ foreach ($v in $venvs | Where-Object { $_.Managed -or $_.Broken -or $_.OldSystem
     finally { Set-GitGuard }
     if ($syncExit -eq 0) {
         Remove-Item -LiteralPath $bak -Recurse -Force -ErrorAction SilentlyContinue
-        $newMinor = Get-Minor ((Read-PyvenvCfg (Join-Path $v.Venv 'pyvenv.cfg'))['version_info'])
+        $newCfg = Read-PyvenvCfg (Join-Path $v.Venv 'pyvenv.cfg')
+        $newMinor = Get-Minor $newCfg['version_info']
         Add-Finding 'Venv' 'Done' $v.Venv "rebuilt: $($v.Minor) -> $newMinor$(if ($v.Capped) { ' through the minor alias' }) (default groups only; re-add extras with uv sync --all-extras if used)" $v.Venv
-        $v.HomeReal = $null
+        <#
+          The new home, not none: step 6 counts it as a user. A rebuild onto a managed
+          runtime (a capped project's newest allowed minor) needs that runtime kept.
+          Measured: with the home cleared, the same run uninstalled the cpython-3.13 it
+          had just rebuilt a capped venv on, and the next uv command rebuilt it on 3.12.
+        #>
+        $v.Home = $newCfg['home']; $v.HomeReal = Resolve-RealPath $newCfg['home']
     } else {
         if (Test-Path -LiteralPath $v.Venv) { Remove-Item -LiteralPath $v.Venv -Recurse -Force -ErrorAction SilentlyContinue }
         Move-Item -LiteralPath $bak -Destination $v.Venv

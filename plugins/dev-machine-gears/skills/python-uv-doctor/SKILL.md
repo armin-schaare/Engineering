@@ -94,8 +94,8 @@ Steps run in a fixed order that is **not** arbitrary:
    that repo. The old venv is moved aside first and restored if the sync fails. Only
    default groups are installed; re-add extras by hand if a project used them.
    A venv whose `requires-python` excludes the system minor (and with no `.python-version`)
-   is rebuildable too when it sits below the newest minor that spec allows, or on an
-   exact-patch home (`cpython-3.13.16-…`) while a newer patch is installed. Such a venv
+   is rebuildable too when its interpreter is gone, when it sits below the newest minor
+   that spec allows, or on an exact-patch home (`cpython-3.13.16-…`) while a newer patch is installed. Such a venv
    never follows `uv python upgrade` and alone keeps the old patch alive. Its rebuild
    names the bare minor (`--python 3.13`), which makes uv record the `cpython-3.13-…`
    alias as home (measured).
@@ -130,7 +130,10 @@ Steps run in a fixed order that is **not** arbitrary:
    The bump can also reach a release the project's other dependencies cannot run on:
    in the same project, `fastmcp` 2.8 failed to import under pydantic 2.13 and later,
    and the newest `fastmcp` 2.x pulled in `lupa`, which had no 3.15 wheel and did not
-   build. Smoke-test the import after the rebuild.
+   build. Smoke-test the import after the rebuild, with the venv's own interpreter
+   (`.venv\Scripts\python.exe -c "import <pkg>"`), never `uv run`: on a venv whose
+   interpreter is gone, `uv run` silently recreates it on whatever runtime it picks and
+   reports success (measured: a venv rebuilt on 3.13 came back on 3.12).
    **Stop when the move needs migration work.** If the only lock that reaches the new
    minor takes a framework to a new major release (here `fastmcp` 2 to 4), or code
    changes for the new dependencies, the re-pin is no longer a todo: it is a migration
