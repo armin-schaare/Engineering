@@ -10,7 +10,7 @@ the user's personal data:
 ```
 
 `<user-data>` is the user-data directory, `~/.claude/user-data` or `~/.agents/user-data`.
-The preferred one is `~/.claude/user-data` in Claude Code and Cowork, and in another agent
+The preferred one is `~/.claude/user-data` in Claude Code and Claude Desktop, and in another agent
 where `~/.claude/` is in use (five or more entries, one of them changed within the last 90
 days); otherwise `~/.agents/user-data`. Use the preferred one when it exists, and create it
 when neither exists. When only the other one exists, use that; where the directory it sits

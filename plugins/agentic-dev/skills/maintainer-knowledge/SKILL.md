@@ -56,7 +56,7 @@ e.g. `jane-doe`), then load the first of these that exists:
    — a generalized profile anyone can start from; it is nobody's actual judgment.
 
 `<user-data>` is the user-data directory, `~/.claude/user-data` or `~/.agents/user-data`.
-The preferred one is `~/.claude/user-data` in Claude Code and Cowork, and in another agent
+The preferred one is `~/.claude/user-data` in Claude Code and Claude Desktop, and in another agent
 where `~/.claude/` is in use (five or more entries, one of them changed within the last 90
 days); otherwise `~/.agents/user-data`. Use the preferred one when it exists, and create it
 when neither exists. When only the other one exists, use that; where the directory it sits
@@ -363,7 +363,7 @@ Why:
   with it byte for byte.
 - **In an interactive session the connector is the cheaper route.** There is no CLI login
   to keep alive — an expired token stops nothing — and the maintainer reads every result
-  anyway. In Claude Desktop (Chat, Cowork) there is no shell, so the connector is the only
+  anyway. In a Claude conversation on claude.ai or in Claude Desktop there is no shell, so the connector is the only
   route there.
 - **Dispatch stays on the CLI.** Its scripts (`preflight.ps1`) can reach the forge only
   through the CLI, so one login is checked once for everything. The guard hook inspects

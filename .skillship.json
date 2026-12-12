@@ -9,7 +9,8 @@
         ".codespellrc": {
           "ownership": "seeded",
           "seeded-from": "7414862c0666d55347e1a800cbe46c6ba16f9b36",
-          "sha256": "4ee50ccadaa47a4eb1c3663cc87f25bf238caf0945208398633f61ac756408b0"
+          "sha256": "4ee50ccadaa47a4eb1c3663cc87f25bf238caf0945208398633f61ac756408b0",
+          "source-sha256": "24b1e78790488ac66d41c36af677cda5341c4cd1587f5863c61e6c870d892294"
         },
         ".gitlab-ci.yml": {
           "ownership": "seeded",
@@ -47,7 +48,7 @@
         },
         "plugins/agentic-dev/skills/cloud-environment-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "2c40c9233b86ac130ccf8ca7ccf1ffec2c51c1c8d390d29451ee46e77d33a41c"
+          "sha256": "acd8080652ec394bc658b4fbe9044506e7e5fc24928108e49db17a37ded88b27"
         },
         "plugins/agentic-dev/skills/cloud-environment-knowledge/scripts/assemble-setup-script.py": {
           "ownership": "owned",
@@ -87,7 +88,7 @@
         },
         "plugins/agentic-dev/skills/github-cloud-environment/SKILL.md": {
           "ownership": "owned",
-          "sha256": "017d923b2e3a2fe2b50664d8f59d27923133632cbcd374783b69ed1345908661"
+          "sha256": "7aa1571399344f6f6402824df6e282e655ae8b65a6695cb883b8d73841ca2d15"
         },
         "plugins/agentic-dev/skills/github-cloud-environment/scripts/verify-github-environment.sh": {
           "ownership": "owned",
@@ -151,7 +152,7 @@
         },
         "plugins/agentic-dev/skills/maintainer-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "7135bf0a4dd44a52b85e7dadc5e4b9d4c7804beb2590013beb6adf3a789596ae"
+          "sha256": "f8dec2859d3afeff0e87761db0625cbcd20bffc3d9465ad2c4d52d50bbaa666c"
         },
         "plugins/agentic-dev/skills/maintainer-knowledge/references/calibrations/README.md": {
           "ownership": "owned",
@@ -287,7 +288,7 @@
         },
         "plugins/dev-essentials/skills/renovate-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "4035c5d5f129db398a1599c6b549fc1d99c3a8d0e90a257e52ed52d192beb8eb"
+          "sha256": "93e5a3acd47b219c6650da784da895a643f6b9a538ad8b2dade3d7bc6a9f911a"
         },
         "plugins/dev-essentials/skills/renovate-knowledge/templates/check-lockfile-downgrades.mjs": {
           "ownership": "owned",
@@ -711,7 +712,7 @@
         },
         "plugins/rust-dev/skills/rust-stack-refresh/references/ecosystem-file.md": {
           "ownership": "owned",
-          "sha256": "79692d3ef43be0dde9184c941627c995370d2b9f6cb388c87f65cffd96e3f822"
+          "sha256": "4c0e06b0ded97b66588980f9c1dcc1f6f59f441c3a2169ea9475deb2c1307af7"
         },
         "plugins/rust-dev/skills/rust-stack-refresh/references/renovate.md": {
           "ownership": "owned",
@@ -1045,7 +1046,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@d6828676be35c682b2c7ad1e909c4a5a4004657b"
+      "source": "dev-catalysts@11d3a35a7336a992013ab5cac69a2d00fbb278dc"
     }
   }
 }

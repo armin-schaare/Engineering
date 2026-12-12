@@ -85,7 +85,7 @@ Without `workflow`, GitHub rejects every push that touches `.github/workflows/`,
 to very large repositories can be rejected while GitHub checks them for workflow changes.
 If `/web-setup` has already run without the scope, refresh it and run `/web-setup` again.
 To go back to the Claude GitHub App, reconnect it at
-[claude.ai/customize/connectors](https://claude.ai/customize/connectors).
+[claude.ai/plugins](https://claude.ai/plugins) (**Connectors** filter).
 
 ## Instructions
 
@@ -315,5 +315,5 @@ Common to every cloud environment: knowledge skill, *Common gotchas* and
 | `gh pr create` fails with a GraphQL 403 | The proxy blocks GraphQL | Use the built-in tools, the connector, or `gh api` |
 | `git push --tags` rejected | The proxy accepts branch pushes only | Tag on github.com or locally |
 | Push rejected for a change under `.github/workflows/` | Connected through `/web-setup` with a `gh` token lacking the `workflow` scope | `gh auth refresh -s workflow`, then `/web-setup` again |
-| A private repository no longer appears after `/web-setup` | `/web-setup` replaced the Claude GitHub App credential; access now follows the token | Widen the token, or reconnect the Claude GitHub App at claude.ai/customize/connectors |
+| A private repository no longer appears after `/web-setup` | `/web-setup` replaced the Claude GitHub App credential; access now follows the token | Widen the token, or reconnect the Claude GitHub App at claude.ai/plugins (**Connectors** filter) |
 | Commits credited to nobody on GitHub | `GIT_AUTHOR_EMAIL` not verified on the GitHub account | Use a verified address, or the account's `noreply` address |

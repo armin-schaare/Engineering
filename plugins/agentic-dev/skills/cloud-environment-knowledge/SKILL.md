@@ -66,9 +66,9 @@ in the browser — either one. Environments belong to the claude.ai account, so 
 and edit the same environments, and one created in either is selectable in the other and
 from the mobile app. Say which surfaces work whenever you send the user to the dialog:
 the same is **not** true of every setting that looks alike in the two. Plugins are the
-counterexample — the Desktop app's **Customize → Plugins** manages that computer's local
-marketplaces, which never reach a cloud session, while claude.ai's manages the account's
-(*Plugins*) — so a user who learned that difference will rightly ask before assuming
+counterexample — the Desktop app's **Plugins** page in its **Code** tab also shows that
+computer's local marketplaces, which never reach a cloud session, while claude.ai's
+manages only the account's (*Plugins*) — so a user who learned that difference will rightly ask before assuming
 environments behave the same.
 
 There is **no settings page and no direct URL** for environments, and personal environments
@@ -195,7 +195,7 @@ not come along ([table](https://code.claude.com/docs/en/cloud-environments#what-
 | Repo `.claude/settings.json` (hooks, permissions, `attribution`) | Yes, single-repository sessions only | Commit it |
 | `~/.claude/settings.json` | **No** — "not read" | Setup-script fragment (below), or commit keys to the repository |
 | `~/.claude/CLAUDE.md` | No | Setup script writes `/root/.claude/CLAUDE.md` — the documented route |
-| `~/.claude/skills/` | No | Enable the skill on claude.ai (**Customize → Skills**); cloud sessions load account skills |
+| `~/.claude/skills/` | No | Add the skill on claude.ai (**Plugins** → **Skills** filter); cloud sessions load account skills |
 | Plugins installed locally, or enabled in repo `enabledPlugins` | **No** | claude.ai account plugins (below) |
 | Organization server-managed settings | Yes | Fetched at session start |
 | `claude mcp add` servers (local/user scope) | No | Commit a project `.mcp.json` |
@@ -208,10 +208,9 @@ account**, not per environment: account plugins reach sessions in every environm
 
 **There are two plugin sets, and only one reaches a cloud session.** The split is not
 Desktop versus claude.ai but **account versus local Claude Code** (*observed* 2026-10). Both
-claude.ai and the Desktop app have two tabs, **Claude** (which merged the former **Chat** and
-**Cowork**) and **Code**:
+claude.ai and the Desktop app have two tabs, **Claude** and **Code**:
 
-| Where **Customize → Plugins** is opened | Shows |
+| Where the **Plugins** page is opened | Shows |
 | --- | --- |
 | claude.ai, in both of its tabs; the Desktop app's **Claude** tab | The **account** set: plugins from the Anthropic Directory and from marketplaces added to the account — the same list in all of these |
 | The Desktop app's **Code** tab | The account set **plus** that computer's local Claude Code plugins: an **In diesem Projekt** (*In this project*) section, and plugins from marketplaces Claude Code added locally (`claude plugin marketplace add`, local paths included), mixed into the same sections |
@@ -223,15 +222,16 @@ the account; which set a plugin installed from the Desktop **Code** tab lands in
 unverified, so do not install it there. The account set also reaches local Claude Code
 (below), so one account install serves every surface.
 
-1. Open [claude.ai/customize/plugins](https://claude.ai/customize/plugins) (or **Customize →
-   Plugins** in the Desktop app's **Claude** tab, which manages the same set). claude.ai
+1. Open [claude.ai/plugins](https://claude.ai/plugins) (or **Plugins** in the left sidebar of
+   the Desktop app's **Claude** tab, which manages the same set). claude.ai
    cannot read a local clone and takes a marketplace from its remote repository.
-2. **Add** → marketplace from a GitHub repository (private GitHub repositories are
-   accepted through the account's GitHub connection; GitLab and Bitbucket only when
-   public), or **Upload plugin** with a zip of the plugin folder. If the marketplace was added earlier, sync it by hand
-   first, and reinstall plugins already added that have changed since (below).
-3. Switch to **Discover** (*Entdecken*), open the filter, set **Source** (*Quelle*) to the
-   marketplace, and select **Add** (*Hinzufügen*) on each plugin wanted, dependencies
+2. **Add** → **Add marketplace** → **Add from a repository**, enter the GitHub `owner/repo`
+   or the Git URL and select **Sync** (private GitHub repositories are accepted through the
+   account's GitHub connection; GitLab and Bitbucket only when public), or **Add** →
+   **Upload plugin** with a zip of the plugin folder. If the marketplace was added earlier,
+   sync it by hand first (**Add** → **Manage marketplaces**), and reinstall plugins already added that have changed since (below).
+3. Under **From your marketplaces**, select **Show all** (the filter icon narrows the list
+   to one marketplace), open each plugin wanted and select **Add** (*Hinzufügen*), dependencies
    included (a plugin's `plugin.json` lists them under `dependencies`). An umbrella
    plugin that only declares the others as dependencies adds nothing on claude.ai
    (below); skip it.
@@ -241,7 +241,7 @@ plugin is installed from a local marketplace too, the local copy wins by name an
 synced copy is reported as not loaded — expected, not an error.
 
 Account plugins are documented to sync into terminal sessions (as `<name>@synced`) and
-Cowork sessions; for cloud sessions the docs state only that **account skills** load. So a
+sessions of the Desktop app's **Claude** tab; for cloud sessions the docs state only that **account skills** load. So a
 plugin's skills arrive, and whether its hooks, agents and MCP servers load there too must
 be checked in a session (`verify-personal-setup.sh` lists what synced). *Observed*
 (2026-10): account plugins land in `~/.claude/plugins/synced/<account-id>/<plugin>/` and
