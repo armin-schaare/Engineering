@@ -435,11 +435,11 @@
         },
         "plugins/dev-machine-gears/skills/python-uv-doctor/SKILL.md": {
           "ownership": "owned",
-          "sha256": "58e2b2de1c4cdcb731b3ddb0995991420952802074699bd6b5d3b4d28e61a34f"
+          "sha256": "ec51db00219f57c18868c4934d372348d16904fc2887b3dc325f753abe5e3a3b"
         },
         "plugins/dev-machine-gears/skills/python-uv-doctor/scripts/Repair-PythonUv.ps1": {
           "ownership": "owned",
-          "sha256": "36cacf1dac3ea72ac841a0f499f58c61690a0efc538ada4c5456ff9bbd674c37"
+          "sha256": "93b3d75672643d6dc695dc03c7e9f4cc6e362f53087b14d19c7535d14d8a77e6"
         },
         "plugins/platform-dev/.claude-plugin/plugin.json": {
           "ownership": "owned",
@@ -1045,7 +1045,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@6c03c581de4a2223b195bd1650ba4deb7eee0851"
+      "source": "dev-catalysts@75ea43cc2d68480d3527c8e6092fe5df14443f31"
     }
   }
 }

@@ -1137,8 +1137,18 @@ foreach ($v in $venvs | Where-Object { $_.Managed -or $_.Broken -or $_.OldSystem
     # Name the minor: with an older system Python still installed, uv's own pick could be it.
     # A bare minor (never a patch) is also what makes uv record its minor alias as home.
     $pyArgs = if ($v.Target) { @('--python', "$($v.Target)") } elseif ($SystemMinor) { @('--python', "$SystemMinor") } else { @() }
-    $out = uv sync --frozen --directory $v.Project @pyArgs 2>&1
-    if ($LASTEXITCODE -eq 0) {
+    <#
+      Without the git guards: uv checks a git dependency out of its own cache with a local
+      `git clone <cache db> <checkout>`, which protocol.allow=never refuses ("transport
+      'file' not allowed"). Measured on a dev dependency from a git source. The guards
+      protect the script's own git calls in the scanned repos; this clone runs in uv's
+      cache, and the user already consented to this sync running the project's code.
+    #>
+    Get-ChildItem env:GIT_CONFIG_KEY_*, env:GIT_CONFIG_VALUE_* -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item "env:$($_.Name)" }
+    Remove-Item env:GIT_CONFIG_COUNT -ErrorAction SilentlyContinue
+    try { $out = uv sync --frozen --directory $v.Project @pyArgs 2>&1; $syncExit = $LASTEXITCODE }
+    finally { Set-GitGuard }
+    if ($syncExit -eq 0) {
         Remove-Item -LiteralPath $bak -Recurse -Force -ErrorAction SilentlyContinue
         $newMinor = Get-Minor ((Read-PyvenvCfg (Join-Path $v.Venv 'pyvenv.cfg'))['version_info'])
         Add-Finding 'Venv' 'Done' $v.Venv "rebuilt: $($v.Minor) -> $newMinor$(if ($v.Capped) { ' through the minor alias' }) (default groups only; re-add extras with uv sync --all-extras if used)" $v.Venv
@@ -1150,7 +1160,10 @@ foreach ($v in $venvs | Where-Object { $_.Managed -or $_.Broken -or $_.OldSystem
         # source build refuses it (pydantic-core 2.33 -> PyO3 0.24 caps at 3.13).
         $pkg = Get-NoInstallPackage $out
         $hint = if ($pkg) { "; $(Get-LockBlockerNote $v.Project $pkg $tgt), then rebuild$(Get-SourceBuildNote $v.Project $tgt)" }
-        Add-Finding 'Venv' 'Failed' $v.Venv "uv sync failed, original restored$hint$(if (-not $pkg) { ": $(($out | Select-Object -Last 2) -join ' ')" })" $v.Venv
+        # uv ends with a `hint:` line; the cause is in its `error:` and `fatal:` lines.
+        $cause = @($out | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^(error|fatal):' })
+        $cause = if ($cause) { $cause -join ' ' } else { ($out | Select-Object -Last 2) -join ' ' }
+        Add-Finding 'Venv' 'Failed' $v.Venv "uv sync failed, original restored$hint$(if (-not $pkg) { ": $cause" })" $v.Venv
     }
 }
 
@@ -1780,13 +1793,16 @@ foreach ($p in $hookState.Prek) {
 
 if ($UvCacheDir -and (Test-Path $UvCacheDir)) {
     $cacheProcs = @(Get-ProcessUnder @($UvCacheDir))
-    if ($cacheProcs) {
-        Add-Finding 'Cache' 'Blocked' 'uv cache prune' "PID $(($cacheProcs.Id | Sort-Object -Unique) -join ', ') ($(($cacheProcs.ProcessName | Sort-Object -Unique) -join ', ')) run from the cache and hold its lock -- these are uvx/uv run MCP servers; close their host app, then re-run"
+    # Counted first: the preview only reads the cache, and a running uvx MCP server blocks
+    # a prune, not a count. Measured: right after a prune, every run reported the cache
+    # as Blocked by the session's own MCP servers without saying what was left to prune.
+    $pv = Get-PrunePreview $UvCacheDir
+    if ($pv.Total -eq 0) {
+        Add-Finding 'Cache' 'OK' 'uv cache prune' "nothing to prune$(if ($cacheProcs) { " ($(($cacheProcs.Id | Sort-Object -Unique).Count) process(es) run from the cache)" })"
+    } elseif ($cacheProcs) {
+        Add-Finding 'Cache' 'Blocked' 'uv cache prune' "$($pv.Summary) -- but PID $(($cacheProcs.Id | Sort-Object -Unique) -join ', ') ($(($cacheProcs.ProcessName | Sort-Object -Unique) -join ', ')) run from the cache and hold its lock -- these are uvx/uv run MCP servers; close their host app, then re-run"
     } else {
-        $pv = Get-PrunePreview $UvCacheDir
-        if ($pv.Total -eq 0) {
-            Add-Finding 'Cache' 'OK' 'uv cache prune' 'nothing to prune'
-        } elseif ($Apply) {
+        if ($Apply) {
             $out = uv cache prune 2>&1
             Add-Finding 'Cache' ($(if ($LASTEXITCODE -eq 0) { 'Done' } else { 'Failed' })) 'uv cache prune' (($out | Select-Object -Last 1) -join ' ')
         } else {

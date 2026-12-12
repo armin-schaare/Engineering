@@ -141,6 +141,10 @@ Steps run in a fixed order that is **not** arbitrary:
    a rebuild. **Do not diagnose with a plain `uv sync` in the project.** It replaces the
    venv before it fails, and nothing moves the old one aside first. Read the detail, or
    use `uv sync --dry-run`.
+   The rebuild's `uv sync` runs without the script's git guards. uv checks a git
+   dependency out of its own cache with a local `git clone`, which `protocol.allow=never`
+   refuses ("transport 'file' not allowed"); measured on a dev dependency from a git
+   source. The guards keep protecting the script's own git calls in the scanned repos.
 5. **Upgrade** — `uv python upgrade <minor>`, only for minors still in use *after* step 4,
    so it never downloads a patch that step 6 would uninstall. Skipped (reported `OK`) for a
    minor already on the newest patch uv knows of, and for one whose every user pins an
@@ -229,7 +233,9 @@ Steps run in a fixed order that is **not** arbitrary:
    run, so the script counts what it would remove — outdated `<bucket>-vN` dirs, cached
    environments, source revisions their `revision.rev`/`.http` pointer no longer names,
    and archives no cache link (Unix symlink, Windows `archive-v0/<id>` link file) refers
-   to — and reports `OK` at zero. On a large cache the prune takes many minutes (measured:
+   to — and reports `OK` at zero, even while uvx MCP servers run from the cache: they
+   block a prune, not a count. Only a non-zero count with such processes is `Blocked`,
+   and its detail says what is waiting. On a large cache the prune takes many minutes (measured:
    over 10 on a cache that had served months of `uvx` MCP servers). It holds the cache
    lock the whole time, so every other uv command, `uv tool list` included, waits behind
    it. Run `-Apply` in the background and do not read a waiting uv as a hang. Then deletes leaked `builds-v0\.tmp*` build envs that
