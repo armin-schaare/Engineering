@@ -78,7 +78,7 @@ it finds and fetches the target branch itself (`GITHUB_BASE_REF`,
 | `check-skill-crossrefs.py` | Drift between skills: dead links, byte-identical copies, drifted declared copies, stale templates, skills missing from a README, links leaving their plugin, undeclared plugin dependencies, and skill dependencies (`metadata.requires`) that do not match what the skill's files rely on. `--write-requires` adds the missing ones |
 | `check-plugin-manifests.py` | Broken `marketplace.json` or `plugin.json`, a `version` in `marketplace.json`, unlisted plugin directories, and — with `--base` — a versioned plugin changed without a version bump |
 | `check-secrets.py` | Credentials in tracked files |
-| `check-confidential-names.py` | Names of projects, organizations and domains the skills' readers cannot see, and issue or merge request references outside the allowed public projects, both from `local/confidential-names.json`; passes without that file |
+| `check-confidential-names.py` | Names of projects, organizations and domains the skills' readers cannot see (in clear text, or as keyed hashes for names that must not be written down), and issue or merge request references outside the allowed public projects, all from `local/confidential-names.json`; passes without that file |
 
 ## Do not edit the shared checks
 
@@ -106,6 +106,15 @@ wrong belongs fixed in the skill.
     "allowed-refs": ["fluxcd/flux2"]
   }
   ```
+
+  A name that must not be written down even here, such as a client of a firm whose client
+  list is confidential, goes into `deny-hmac` as a keyed hash instead: the key stays out of
+  the repository (`CONFIDENTIAL_NAMES_KEY`, or a file named by
+  `CONFIDENTIAL_NAMES_KEY_FILE`; in CI a secret), the clear list stays with the key, and
+  `check-confidential-names.py --hash-names <list>` prints the hashes to paste. Without
+  the key the hashed names are skipped locally and fail the check in CI. `--config <file>`
+  lets a repository that is not a plugin repository keep the file elsewhere, and
+  `"refs": false` turns off the `REF` findings there.
 
 - **`local/copies.json`** — files kept as copies on purpose, where a shared file or a plugin
   dependency cannot reach the consumer (for example a packager that bundles one skill folder on

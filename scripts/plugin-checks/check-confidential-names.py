@@ -17,38 +17,93 @@ keeps itself in `scripts/plugin-checks/local/confidential-names.json`:
 
 - `deny` — names of projects, products or organizations, as case-insensitive
   regular expressions matched at the start of a word. Each hit is a `NAME`.
+- `deny-hmac` — names that must not be written down even in the repository,
+  such as the clients of a firm whose client list is confidential. Each entry is
+  the hex HMAC-SHA256 of one name, normalized (see below), under a key that is
+  kept out of the repository. The check normalizes every run of one to
+  `hmac-max-words` words (default 4) of each scanned line the same way, hashes
+  it under the same key and reports a match as a `NAME`. The key comes from the
+  environment variable named by `hmac-key-env` (default
+  `CONFIDENTIAL_NAMES_KEY`), or from the file whose path is in that variable
+  with `_FILE` appended. Without a key the hashed names are skipped with a
+  warning, except in CI (`CI` set), where a missing key fails the check.
 - `allowed-refs` — projects whose public issues, merge requests and pull
   requests a skill may cite. Any other `<project>#<n>` or `<project>!<n>` is a
-  `REF`.
+  `REF`. `"refs": false` turns this part off, for repositories that are not
+  skills (a website's `#` and `!` mean other things).
 - `paths` — what is scanned, relative to the repository root (default: those of
   `plugins`, `skills`, `agents` and `commands` that exist).
 - `exempt` — paths below those that are not scanned, such as a plugin that
   ships only to the organization the names belong to.
 - `rules` — where the repository explains the rule; printed with the findings.
 
-Without that file the check has nothing to look for and passes. A finding is
-fixed in the skill: replace the name with a neutral one (`example.com`, Acme,
-`<group>/<project>`) and keep the lesson, its date and its versions.
+Normalizing a name or a run of words: Unicode case folding, accents removed,
+then every run of characters that are not letters or digits becomes one space
+(`Gestion Immobilière` and `gestion-immobiliere` both give
+`gestion immobiliere`). `--hash-names FILE` prints the `deny-hmac` list for the
+names in FILE, one per line (`#` starts a comment), under the same key.
+
+Without the configuration file the check has nothing to look for and passes. A
+finding is fixed in the skill: replace the name with a neutral one
+(`example.com`, Acme, `<group>/<project>`) and keep the lesson, its date and its
+versions.
 
 Usage:
-    python check-confidential-names.py [REPO_ROOT] [--base REF]   # --base is accepted and ignored
+    python check-confidential-names.py [REPO_ROOT] [--config FILE] [--base REF]   # --base is accepted and ignored
+    python check-confidential-names.py --hash-names FILE [--config FILE]
 
-Exit status: 0 = no finding, or no configuration; 1 = at least one finding or
-an unreadable configuration.
+`--config` names the configuration file, relative to REPO_ROOT, for a
+repository that keeps it elsewhere than the default path.
+
+Exit status: 0 = no finding, or no configuration; 1 = at least one finding, an
+unreadable configuration, or hashed names without a key in CI.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import os
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 CONFIG = Path("scripts") / "plugin-checks" / "local" / "confidential-names.json"
 DEFAULT_PATHS = ["plugins", "skills", "agents", "commands"]
 TEXT_SUFFIXES = {".md", ".json", ".jsonc", ".yml", ".yaml", ".py", ".sh", ".ps1", ".mjs",
-                 ".js", ".ts", ".toml", ".txt", ".env", ".html", ".css", ".astro", ".svelte"}
+                 ".js", ".ts", ".toml", ".txt", ".env", ".html", ".css", ".astro", ".svelte",
+                 ".mdx", ".tsx", ".jsx", ".cjs", ".svg", ".xml"}
 REF_RE = re.compile(r"(?<![\w./-])([A-Za-z0-9][\w.-]*(?:/[\w.-]+)*)[#!](\d+)\b")
+WORD_RE = re.compile(r"[^\W_]+")
+
+
+def normalize_words(text: str) -> list[str]:
+    folded = unicodedata.normalize("NFKD", text.casefold())
+    folded = "".join(c for c in folded if not unicodedata.combining(c))
+    return WORD_RE.findall(folded)
+
+
+def digest(key: bytes, words: list[str]) -> str:
+    return hmac.new(key, " ".join(words).encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def read_key(env: str) -> bytes | None:
+    value = os.environ.get(env, "").strip()
+    if not value and os.environ.get(env + "_FILE"):
+        try:
+            value = Path(os.environ[env + "_FILE"]).read_text(encoding="utf-8").strip()
+        except OSError:
+            value = ""
+    return value.encode("utf-8") if value else None
+
+
+def option(name: str) -> str | None:
+    if name in sys.argv:
+        i = sys.argv.index(name)
+        return sys.argv[i + 1] if i + 1 < len(sys.argv) else ""
+    return None
 
 
 def scanned_files(root: Path, paths: list[str], exempt: list[str]):
@@ -67,19 +122,50 @@ def scanned_files(root: Path, paths: list[str], exempt: list[str]):
 
 
 def main() -> int:
-    root = Path(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else ".")
-    config_file = root / CONFIG
+    positional = [a for i, a in enumerate(sys.argv[1:], 1)
+                  if not a.startswith("-") and sys.argv[i - 1] not in ("--config", "--base", "--hash-names")]
+    root = Path(positional[0] if positional else ".")
+    config_rel = Path(option("--config") or CONFIG)
+    config_file = root / config_rel
+    hash_names = option("--hash-names")
+
     if not config_file.is_file():
-        print(f"  OK      no {CONFIG.as_posix()}: no names to look for")
+        if hash_names is not None:
+            print(f"  BROKEN  no {config_rel.as_posix()}: it names the key's variable")
+            return 1
+        print(f"  OK      no {config_rel.as_posix()}: no names to look for")
         return 0
     try:
         config = json.loads(config_file.read_text(encoding="utf-8"))
         deny = [str(d) for d in config.get("deny", [])]
+        hashed = {str(h).lower() for h in config.get("deny-hmac", [])}
+        max_words = int(config.get("hmac-max-words", 4))
+        key_env = str(config.get("hmac-key-env", "CONFIDENTIAL_NAMES_KEY"))
         allowed = {str(a) for a in config.get("allowed-refs", [])}
+        check_refs = bool(config.get("refs", True))
         name_re = re.compile(r"\b(?:" + "|".join(deny) + r")", re.IGNORECASE) if deny else None
     except (OSError, ValueError, re.error) as exc:
-        print(f"  BROKEN  {CONFIG.as_posix()}: {exc}")
+        print(f"  BROKEN  {config_rel.as_posix()}: {exc}")
         return 1
+
+    key = read_key(key_env)
+    if hash_names is not None:
+        if not key:
+            print(f"  BROKEN  no key in ${key_env} or ${key_env}_FILE")
+            return 1
+        lines = Path(hash_names).read_text(encoding="utf-8").splitlines()
+        names = [normalize_words(line.split("#", 1)[0]) for line in lines]
+        print(json.dumps(sorted({digest(key, w) for w in names if w}), indent=2))
+        return 0
+
+    notes: list[str] = []
+    if hashed and not key:
+        if os.environ.get("CI"):
+            print(f"  BROKEN  {len(hashed)} hashed name(s) but no key in ${key_env} or ${key_env}_FILE")
+            return 1
+        notes.append(f"  SKIP    {len(hashed)} hashed name(s): no key in ${key_env} or ${key_env}_FILE")
+        hashed = set()
+
     paths = config.get("paths") or [p for p in DEFAULT_PATHS if (root / p).exists()]
     exempt = config.get("exempt", [])
 
@@ -93,10 +179,19 @@ def main() -> int:
             if name_re:
                 for m in name_re.finditer(line):
                     findings.append(f"  NAME    {rel}:{no}: `{m.group(0)}`")
-            for m in REF_RE.finditer(line):
-                if m.group(1) not in allowed:
-                    findings.append(f"  REF     {rel}:{no}: `{m.group(0)}`")
+            if hashed:
+                words = normalize_words(line)
+                for i in range(len(words)):
+                    for n in range(1, max_words + 1):
+                        if i + n <= len(words) and digest(key, words[i:i + n]) in hashed:
+                            findings.append(f"  NAME    {rel}:{no}: `{' '.join(words[i:i + n])}` (hashed list)")
+            if check_refs:
+                for m in REF_RE.finditer(line):
+                    if m.group(1) not in allowed:
+                        findings.append(f"  REF     {rel}:{no}: `{m.group(0)}`")
 
+    for note in notes:
+        print(note)
     if findings:
         print("\n".join(findings))
         rules = config.get("rules")

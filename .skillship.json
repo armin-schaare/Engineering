@@ -1008,11 +1008,11 @@
         },
         "scripts/plugin-checks/README.md": {
           "ownership": "owned",
-          "sha256": "4db02703ebcdc99dd2cf13999a6c4e99af6bec5e38224c2743fe9ca628c095a0"
+          "sha256": "406ed27fdb5af8a28ed7ea63973488d6e698cd9ae9d9582c12d4c2e4e1d7bc06"
         },
         "scripts/plugin-checks/check-confidential-names.py": {
           "ownership": "owned",
-          "sha256": "fa2fc0cfdc8ad12722f2c5619cfbef9b433c13a2cc2116e730fbadc3f7a2abe1"
+          "sha256": "e23c379a75d4ec817f9a767e135d3e0583e494aaeaf0e5fa3a9fb279fd613984"
         },
         "scripts/plugin-checks/check-plugin-manifests.py": {
           "ownership": "owned",
@@ -1046,7 +1046,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@11d3a35a7336a992013ab5cac69a2d00fbb278dc"
+      "source": "dev-catalysts@f7a30b1bbe73f1b5524e9f30b74294cddc8c7b67"
     }
   }
 }
