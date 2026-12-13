@@ -112,9 +112,14 @@ wrong belongs fixed in the skill.
   the repository (`CONFIDENTIAL_NAMES_KEY`, or a file named by
   `CONFIDENTIAL_NAMES_KEY_FILE`; in CI a secret), the clear list stays with the key, and
   `check-confidential-names.py --hash-names <list>` prints the hashes to paste. Without
-  the key the hashed names are skipped locally and fail the check in CI. `--config <file>`
-  lets a repository that is not a plugin repository keep the file elsewhere, and
-  `"refs": false` turns off the `REF` findings there.
+  the key the hashed names are skipped locally and fail the check in CI. Where the clear
+  list's path is in `CONFIDENTIAL_NAMES_LIST_FILE`, a `deny-hmac` out of step with it
+  fails as `STALE`, and `--hash-names` reads it without an argument; a repository without
+  `deny-hmac` ignores both variables, and a second list gets variables of its own
+  (`hmac-key-env`, `hmac-list-env`). `--config <file>`
+  lets a repository that is not a plugin repository keep the file elsewhere,
+  `"paths": "tracked"` scans every file git tracks there, and `"refs": false` turns off
+  the `REF` findings.
 
 - **`local/copies.json`** — files kept as copies on purpose, where a shared file or a plugin
   dependency cannot reach the consumer (for example a packager that bundles one skill folder on

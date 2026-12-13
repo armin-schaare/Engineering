@@ -27,12 +27,21 @@ keeps itself in `scripts/plugin-checks/local/confidential-names.json`:
   `CONFIDENTIAL_NAMES_KEY`), or from the file whose path is in that variable
   with `_FILE` appended. Without a key the hashed names are skipped with a
   warning, except in CI (`CI` set), where a missing key fails the check.
+  Where the clear list is at hand too, in the file named by the variable
+  `hmac-list-env` (default `CONFIDENTIAL_NAMES_LIST_FILE`), the check also
+  fails as `STALE` when `deny-hmac` no longer matches it, so a name added to
+  the list but never hashed is caught at the next local run. A repository
+  without `deny-hmac` ignores both variables. Set user-wide, they serve one
+  list; a second repository with a list of its own names its own variables
+  (`hmac-key-env`, `hmac-list-env`).
 - `allowed-refs` — projects whose public issues, merge requests and pull
   requests a skill may cite. Any other `<project>#<n>` or `<project>!<n>` is a
   `REF`. `"refs": false` turns this part off, for repositories that are not
   skills (a website's `#` and `!` mean other things).
 - `paths` — what is scanned, relative to the repository root (default: those of
-  `plugins`, `skills`, `agents` and `commands` that exist).
+  `plugins`, `skills`, `agents` and `commands` that exist). `"tracked"` scans
+  every file git tracks instead, so a new directory is covered without an edit
+  here; narrow it with `exempt`.
 - `exempt` — paths below those that are not scanned, such as a plugin that
   ships only to the organization the names belong to.
 - `rules` — where the repository explains the rule; printed with the findings.
@@ -41,7 +50,8 @@ Normalizing a name or a run of words: Unicode case folding, accents removed,
 then every run of characters that are not letters or digits becomes one space
 (`Gestion Immobilière` and `gestion-immobiliere` both give
 `gestion immobiliere`). `--hash-names FILE` prints the `deny-hmac` list for the
-names in FILE, one per line (`#` starts a comment), under the same key.
+names in FILE, one per line (`#` starts a comment), under the same key; without
+FILE it reads the clear list from `hmac-list-env`.
 
 Without the configuration file the check has nothing to look for and passes. A
 finding is fixed in the skill: replace the name with a neutral one
@@ -50,13 +60,14 @@ versions.
 
 Usage:
     python check-confidential-names.py [REPO_ROOT] [--config FILE] [--base REF]   # --base is accepted and ignored
-    python check-confidential-names.py --hash-names FILE [--config FILE]
+    python check-confidential-names.py --hash-names [FILE] [--config FILE]
 
 `--config` names the configuration file, relative to REPO_ROOT, for a
 repository that keeps it elsewhere than the default path.
 
 Exit status: 0 = no finding, or no configuration; 1 = at least one finding, an
-unreadable configuration, or hashed names without a key in CI.
+unreadable configuration, hashed names without a key in CI, or `deny-hmac`
+out of step with the clear list.
 """
 
 from __future__ import annotations
@@ -66,6 +77,7 @@ import hmac
 import json
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -99,6 +111,18 @@ def read_key(env: str) -> bytes | None:
     return value.encode("utf-8") if value else None
 
 
+def hash_list(key: bytes, list_file: str) -> set[str]:
+    lines = Path(list_file).read_text(encoding="utf-8").splitlines()
+    names = [normalize_words(line.split("#", 1)[0]) for line in lines]
+    return {digest(key, w) for w in names if w}
+
+
+def tracked_paths(root: Path) -> list[str]:
+    out = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True,
+                         check=True).stdout.decode("utf-8")
+    return [p for p in out.split("\0") if p]
+
+
 def option(name: str) -> str | None:
     if name in sys.argv:
         i = sys.argv.index(name)
@@ -106,11 +130,14 @@ def option(name: str) -> str | None:
     return None
 
 
-def scanned_files(root: Path, paths: list[str], exempt: list[str]):
+def scanned_files(root: Path, paths: list[str], exempt: list[str], tracked: bool = False):
     exempt = [e.strip("/") for e in exempt]
     for top in paths:
         base = root / top
-        candidates = [base] if base.is_file() else sorted(base.rglob("*")) if base.is_dir() else []
+        if tracked:
+            candidates = [base]
+        else:
+            candidates = [base] if base.is_file() else sorted(base.rglob("*")) if base.is_dir() else []
         for path in candidates:
             rel = path.relative_to(root).as_posix()
             if not path.is_file() or "__pycache__" in rel or "/node_modules/" in f"/{rel}":
@@ -124,6 +151,10 @@ def scanned_files(root: Path, paths: list[str], exempt: list[str]):
 def main() -> int:
     positional = [a for i, a in enumerate(sys.argv[1:], 1)
                   if not a.startswith("-") and sys.argv[i - 1] not in ("--config", "--base", "--hash-names")]
+    if "--hash-names" in sys.argv:
+        i = sys.argv.index("--hash-names") + 1
+        if i < len(sys.argv) and not sys.argv[i].startswith("-"):
+            positional = [a for a in positional if a != sys.argv[i]]
     root = Path(positional[0] if positional else ".")
     config_rel = Path(option("--config") or CONFIG)
     config_file = root / config_rel
@@ -141,6 +172,7 @@ def main() -> int:
         hashed = {str(h).lower() for h in config.get("deny-hmac", [])}
         max_words = int(config.get("hmac-max-words", 4))
         key_env = str(config.get("hmac-key-env", "CONFIDENTIAL_NAMES_KEY"))
+        list_env = str(config.get("hmac-list-env", "CONFIDENTIAL_NAMES_LIST_FILE"))
         allowed = {str(a) for a in config.get("allowed-refs", [])}
         check_refs = bool(config.get("refs", True))
         name_re = re.compile(r"\b(?:" + "|".join(deny) + r")", re.IGNORECASE) if deny else None
@@ -149,16 +181,33 @@ def main() -> int:
         return 1
 
     key = read_key(key_env)
+    list_file = os.environ.get(list_env, "").strip()
     if hash_names is not None:
         if not key:
             print(f"  BROKEN  no key in ${key_env} or ${key_env}_FILE")
             return 1
-        lines = Path(hash_names).read_text(encoding="utf-8").splitlines()
-        names = [normalize_words(line.split("#", 1)[0]) for line in lines]
-        print(json.dumps(sorted({digest(key, w) for w in names if w}), indent=2))
+        source = hash_names if hash_names and not hash_names.startswith("-") else list_file
+        if not source:
+            print(f"  BROKEN  no list: give FILE or set ${list_env}")
+            return 1
+        print(json.dumps(sorted(hash_list(key, source)), indent=2))
         return 0
 
     notes: list[str] = []
+    findings: list[str] = []
+    # Only where this repository hashes names: the variables may be set user-wide.
+    if hashed and key and list_file:
+        try:
+            expected = hash_list(key, list_file)
+        except OSError as exc:
+            print(f"  BROKEN  ${list_env}: {exc}")
+            return 1
+        if expected != hashed:
+            missing, extra = len(expected - hashed), len(hashed - expected)
+            findings.append(
+                f"  STALE   deny-hmac does not match ${list_env}: {missing} name(s) not hashed, "
+                f"{extra} hash(es) of names no longer listed; regenerate with "
+                f"`python <this script> --hash-names --config {config_rel.as_posix()}`")
     if hashed and not key:
         if os.environ.get("CI"):
             print(f"  BROKEN  {len(hashed)} hashed name(s) but no key in ${key_env} or ${key_env}_FILE")
@@ -166,11 +215,18 @@ def main() -> int:
         notes.append(f"  SKIP    {len(hashed)} hashed name(s): no key in ${key_env} or ${key_env}_FILE")
         hashed = set()
 
-    paths = config.get("paths") or [p for p in DEFAULT_PATHS if (root / p).exists()]
+    tracked = config.get("paths") == "tracked"
+    if tracked:
+        try:
+            paths = tracked_paths(root)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            print(f"  BROKEN  `paths: tracked` needs git: {exc}")
+            return 1
+    else:
+        paths = config.get("paths") or [p for p in DEFAULT_PATHS if (root / p).exists()]
     exempt = config.get("exempt", [])
 
-    findings: list[str] = []
-    for rel, path in scanned_files(root, paths, exempt):
+    for rel, path in scanned_files(root, paths, exempt, tracked):
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
         except (UnicodeDecodeError, OSError):
@@ -197,7 +253,8 @@ def main() -> int:
         rules = config.get("rules")
         print(f"\n{len(findings)} finding(s)" + (f"; the rule: {rules}" if rules else ""))
         return 1
-    scope = ", ".join(paths) + (f" (except {', '.join(exempt)})" if exempt else "")
+    scope = ("every tracked file" if tracked else ", ".join(paths)) + (
+        f" (except {', '.join(exempt)})" if exempt else "")
     print(f"  OK      no confidential names in {scope}")
     return 0
 
