@@ -23,6 +23,15 @@ module.exports = {
   // public half is on that account (RENOVATE_GIT_PRIVATE_KEY) carries this UID.
   gitAuthor: '<service-account-name> <service-account-noreply-email>',
 
+  // Track every MR of a project, not only the current bot user's. With gitAuthor
+  // set, Renovate's MR cache never notices a change of bot user, so the MRs of an
+  // earlier identity go stale in it; one closed while its branch remains ends
+  // every run of its project with repository-changed.
+  ignorePrAuthor: true,
+  // After a change of bot user, list the earlier identities' commit emails here,
+  // so their branches still count as Renovate's own and keep being rebased:
+  // gitIgnoredAuthors: ['<earlier-bot-noreply-email>'],
+
   repositoryCache: 'enabled',
 
   // Docker Hub answers an anonymous tag listing with 403 from page 11 on. renovate/renovate has

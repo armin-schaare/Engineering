@@ -483,6 +483,30 @@ the `Done` label (§6).
 
 Forge file → *Merge*. On GitLab that is approve, then merge keeping the merge commit; on GitHub there is no approval step, so read the PR's checks yourself before merging.
 
+**Read the repository's house rules before its first merge in a sweep, and hold them
+against its Renovate config.** A `CLAUDE.md`, `AGENTS.md` or `CONTRIBUTING.md` on the default
+branch may reserve merges for a named person, fix the merge method, or require a local test
+run first. Such rules are often older than the repository's Renovate onboarding, and then they
+contradict it: "never merge a Renovate PR without approval" beside a config that automerges
+security fixes and lock file maintenance. Do not follow a contradicted rule blindly, and do not
+override it silently either:
+
+- **Where rule and config agree**, follow the rule.
+- **Where they contradict**, surface it as an open end: quote the rule and the config line,
+  and say which one should win and why (usually the config, which is the later and more
+  specific decision). Then propose the adjustment of the rule the way the repository lands
+  changes: on a shared repository, a PR with the co-maintainer the rule names as reviewer;
+  on a repository the user solely owns, a commit on its working branch. First search the open
+  PRs for one that already changes the rule, and extend that one instead of opening a second.
+- **Until the adjustment lands**, the PR the rule covers waits for the person the rule names,
+  or for the user's explicit go, given with the contradiction in front of them.
+
+*(2026-12-16: five green security PRs merged in a co-maintained repository newly taken into
+scope. Its `CLAUDE.md` reserved merges for the co-maintainer, a rule written before the
+config that automerges security fixes. The user's verdict: the rule was out of date, and the
+sweep should have surfaced the contradiction and proposed the update instead of either
+obeying or ignoring it.)*
+
 ### Pace the merges when the target branch has an expensive pipeline
 
 Every merge fires a fresh pipeline on the target branch, so merging N MRs

@@ -7,6 +7,7 @@
   "optimizeForDisabled": true,
   "platformCommit": "enabled",
   "platformAutomerge": false,
+  "ignorePrAuthor": true,
   "printConfig": true,
   "dockerMaxPages": 10
 }

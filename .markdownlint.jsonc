@@ -1,0 +1,71 @@
+// Lint rules for this repository. Read by markdownlint-cli2 and by the
+// VS Code markdownlint extension alike.
+//
+// Reasons are recorded inline: a rule turned off without a stated reason gets
+// turned back on by the next person who runs the linter.
+{
+  "default": true,
+
+  // Heading style. ATX (`#`, `##`, `###`) is the house style; stating it here
+  // makes the preference machine-readable rather than merely documented, and it
+  // is the field the knowledge base's "Detect heading style" check reads.
+  "MD003": { "style": "atx" },
+
+  // Line length. SKILL.md files are written as long-line prose so that a
+  // wording change produces a one-line diff. Enforcing a column limit would
+  // reformat every skill wholesale and bury real changes in reflow churn —
+  // the same failure .gitattributes' eol=lf exists to prevent.
+  "MD013": false,
+
+  // Emphasis used instead of a heading. Bold lead-ins ("**Why:**",
+  // "**Sequencing.**") are the house style throughout these skills, and they
+  // are prose, not headings. Promoting them would change every skill's
+  // outline and the section references that point into it.
+  "MD036": false,
+
+  // Blank line inside a blockquote. The house pattern is a plain blockquote,
+  // a blank line, then a GitHub alert (`> [!NOTE]`, `> [!IMPORTANT]`) as its
+  // own block. What MD028 asks for — merging them — would fold the alert into
+  // the preceding quote and destroy its rendering, since a GitHub alert must
+  // own its blockquote. Two adjacent quote blocks is the correct markup here.
+  "MD028": false,
+
+  // No space after hash. An issue reference like `#51` that lands at the start
+  // of a wrapped line is prose, not a malformed heading. Autofixing it to
+  // `# 51` creates a real h1 mid-document and cascades into MD025 and MD001.
+  "MD018": false,
+
+  // Spaces inside code spans are frequently the point in these skills:
+  // `` ` #` `` is the space-then-hash that bash treats as a comment, and
+  // `` `> ` `` is the GitHub-alert continuation prefix. Stripping them
+  // silently rewrites the syntax the skill exists to document.
+  "MD038": false,
+
+  // Ordered-list prefix. Autofixing renumbers lists that are deliberately
+  // sequential across intervening prose, turning `1. 2. 3.` into `1. 2. 1.`
+  // — worse by either convention.
+  "MD029": false,
+
+  // Unordered-list style. A `+` that opens a wrapped continuation line is
+  // prose, not a bullet marker — as in "(hooks table + enable" continuing on
+  // the next line with "+ manual execution)". Normalizing it to `-` corrupts
+  // the sentence.
+  "MD004": false,
+
+  // Duplicate headings are fine under different parents — parallel sections
+  // legitimately repeat subsection names like "Prerequisites" or "Verify".
+  "MD024": { "siblings_only": true },
+
+  // One space inside each pipe: `| a | b |`. Data rows already follow this;
+  // the `|---|---|` separator rows are what drift.
+  "MD060": { "style": "compact" }
+
+  // MD033 (inline HTML) is deliberately LEFT ON, despite being noisy in a
+  // repo full of <placeholder> syntax. That noise is the point: a bare
+  // <skill-dir> or <TARGET_DISTRO> in prose or a table cell is parsed as an
+  // HTML tag, renders as nothing on GitHub, and inside a table swallows the
+  // cell delimiters and breaks the row. Wrap placeholders in backticks —
+  // `<skill-dir>` — and the rule goes quiet on its own. Inside fenced code
+  // blocks placeholders are already safe and never flagged. See "Markdown
+  // linting" in the claude-plugin-knowledge skill (skill-crafting plugin).
+}

@@ -153,6 +153,18 @@ What the workflow does, and why each part is there:
   PR check (`renovate-knowledge` → *A PR without checks has passed nothing*); without one,
   Renovate leaves the PR open. *(Verified 2026-11-07: the app had merged `stephaneberle9/renovate-runner#4`, an automerge PR, on a
   free private repository with Allow auto-merge off.)*
+- **`ignorePrAuthor: true`** in `config.json` keeps every PR of a repository in Renovate's
+  PR cache, not only the current bot login's. That cache
+  (`platform.github.pullRequestsCache` in the repository cache) has no author key at all:
+  each sync filters the fetched pages by login *before* storing them, so after the bot login
+  changes, the earlier login's PRs are never refreshed and keep whatever state they had,
+  `open` included. The login changes when the app is renamed (the slug follows the name),
+  replaced by a new app, or a token runner moves to an app. Renovate then treats a closed PR
+  as open, and the stale entries count against `prConcurrentLimit`. GitLab has the same
+  flaw, seen there failing projects for weeks (*Set `ignorePrAuthor: true`* in the GitLab
+  variant); on GitHub it is read from the code at Renovate 45.20.3, not seen. After such a
+  change, also list the earlier bot's commit email in `gitIgnoredAuthors` and reset the
+  repository caches once, as described there.
 - **The cadence.** A private repository on the free plan has 2,000 Actions minutes a month.
   At roughly 3 minutes per account per run, `17 */8 * * *` (three runs a day) is right for
   three accounts. Check `renovate-knowledge` → *Schedule vs. runner cadence* before changing
@@ -388,6 +400,41 @@ and its collaborators few.
   new bot user, so the same renewal also needs a new `gitAuthor` merged before the next
   run and a GPG key that matches the new bot, or the committer-checking projects reject
   every push (*Prefer a group service account* above).
+- **Set `ignorePrAuthor: true`, or a change of bot user orphans its merge requests.**
+  Renovate keeps a project's MRs in a cache in the repository cache
+  (`platform.gitlab.pullRequestsCache`) and syncs it with `scope=created_by_me` and
+  `updated_after=<last sync>`. The cache resets only when its author key changes, and that
+  key is the bot's name from `/user`, which Renovate never calls when `gitAuthor` is set:
+  the key stays `null`, so a new bot user, whether a group access token recreated or a
+  switch to a service account, resets nothing. The sync stops returning the earlier
+  identity's MRs and their cached state stays `open` forever; they also count against
+  `prConcurrentLimit`. When such an MR is closed while its branch remains, the branch worker
+  finds the stale entry, fetches the real MR, sees it closed and throws `REPOSITORY_CHANGED`,
+  so every run of that project ends with `repository-changed`: no dashboard update, no
+  rebase, and a green pipeline. `ignorePrAuthor` (global-only, in the template) syncs every
+  MR of the project instead. Three steps when the runner has already changed identity:
+  1. Set `ignorePrAuthor: true`.
+  2. List the earlier identities' commit emails in `gitIgnoredAuthors`; otherwise their
+     commits make Renovate treat those branches as modified by someone and stop rebasing
+     them.
+  3. Reset the repository caches once after the merge. The option refetches only MRs
+     updated since the last sync, so entries for MRs untouched since then stay stale. One
+     ordinary run with `--repository-cache=reset` does it: Renovate ignores the stored cache
+     and writes a fresh one. Start it from the UI (*Build → Pipelines → Run pipeline* on the
+     default branch) if the job runs only on `schedules` and `web`: `glab ci run` creates
+     an `api` pipeline, which such a job skips. A project may also refuse pipeline
+     variables (*Minimum role to use pipeline variables: No one allowed*, seen on a runner
+     project on 2026-12-14), and the *Run pipeline* page then offers no variables at all.
+     Either set that minimum role to *Maintainer* for the one run (*Settings → CI/CD →
+     Variables*, at the top of the section) and back afterwards, or merge the flag into the
+     job and revert it after.
+
+  Then expect Renovate to take the earlier identity's MRs over (GitLab shows a deleted bot
+  as *Ghost User*): superseded ones are autoclosed, closed ones with a branch get the
+  *Renovate Ignore Notification* comment and lose the branch. *(Seen 2026-12-14 on a GitLab
+  runner after two token bots and a switch to a service account: 91 stale `open` entries in
+  21 of 53 caches, 6 of 51 projects failing every run, some for a month; the option heals 40
+  of the 91. Code read at Renovate 45.20.3.)*
 - **Private Cargo registries need `allowCustomCrateGitRegistries: true`** in the runner's
   global config, on either forge. Renovate clones a Cargo registry's git index to look up
   its crates, and refuses to for any registry but crates.io unless this is set. The

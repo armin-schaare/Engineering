@@ -1,0 +1,8 @@
+// Options of markdownlint-cli2 itself; the lint rules stay in .markdownlint.jsonc.
+// Read by markdownlint-cli2 and by the VS Code markdownlint extension alike.
+{
+  // Skip what git ignores. Without it, `markdownlint-cli2 "**/*.md"` also lints
+  // build output and caches (dist/, node_modules/, the README pytest writes
+  // into every .pytest_cache/) and reports errors in files nobody edits.
+  "gitignore": true
+}
