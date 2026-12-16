@@ -10,6 +10,7 @@ The `development` plugin marketplace of itemis AG for [Claude Code](https://clau
 - [Invoking skills](#invoking-skills)
 - [Where the plugins come from](#where-the-plugins-come-from)
 - [Earlier content](#earlier-content)
+- [Contributing](#contributing)
 
 ## Available Plugins
 
@@ -103,3 +104,7 @@ Requests for a change are filed in the [`general`](https://gitlab.com/itemis/ite
 ## Earlier content
 
 The branch `backup-main` holds this repository as it was before the first delivery, including the plugins `git` and `review`. What becomes of them is tracked in the issues of this repository.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to request a change, which files are delivered and which are this project's, adding a plugin by hand, and the checks.
