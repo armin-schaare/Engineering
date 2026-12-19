@@ -424,4 +424,9 @@ lets the prune finish (it can take many minutes) before starting any Claude app 
 - **Do not add scanner exclusions** for uv paths. Fix the cause.
 - **App-bundled interpreters** (pgAdmin, Azure CLI) and disk-space work belong to the
   `dev-disk-reclaim` skill, not this one; that skill only sizes the uv cache, runtimes and
-  pip guard and hands them here.
+  pip guard and hands them here. When the flagged path is
+  `PostgreSQL\<major>\pgAdmin 4\python\python.exe`, still run the report here, since the
+  uv side may have findings of its own. Then follow that skill's
+  `references/satellite-python.md`, section 4: reinstall PostgreSQL as command-line tools
+  only and pin the package in winget, because a bulk upgrade otherwise restores the full
+  install. Its open end, whether the pin alone holds, is recorded there.

@@ -163,6 +163,37 @@ refuses to install a package ID that is already installed.
 > components, which brings the server and pgAdmin back. Upgrade with the same
 > `--override` as step 2.
 
+Knowing the override is not enough, because a bulk upgrade does not ask. Measured: on a
+machine whose owner knew the rule, the full install came back twice within two months,
+the second time less than four weeks after the cleanup, each time with a pgAdmin
+interpreter the scanner flagged. So pin the package right after the tools-only install:
+
+```powershell
+winget pin add --id PostgreSQL.PostgreSQL.<major> --exact
+winget pin list                      # Pin type "Pinning"
+```
+
+A pin of this type makes `winget upgrade --all` skip the package; undo it with
+`winget pin remove --id …`. Upgrade deliberately with the `--override` of step 2. Whether
+an explicit `winget upgrade --id …` of a pinned package needs `--force` is not measured;
+add it if winget refuses.
+
+Keep the `--override` string on **one line**. Pasted with a line break inside the quotes,
+the installer receives its arguments cut off at the break and exits with code 1 before it
+writes a log (`Installer failed with exit code: 1`). The winget log shows the truncated
+arguments (`%LOCALAPPDATA%\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir`,
+the `Starting: '…' with arguments` line).
+
+**Open end: is the pin enough?** Not yet known. UniGetUI, a graphical front end for
+winget, was running on the measured machine and is the suspected source of the plain
+upgrades. Whether it honors winget pins is unverified, and its own "Ignore updates for
+this package" was left unset on purpose, to see whether the pin alone holds. If the full
+install returns despite the pin (a `postgresql-x64-<major>` service, a `pgAdmin 4`
+directory), do not just reinstall. Find what ran the upgrade first, in the winget logs
+above and in UniGetUI's operation history. Then add the UniGetUI ignore, or replace the
+pin with a blocking one (`winget pin add --id … --blocking`), and record here which of
+the two it took.
+
 ### 5. Execution-alias stub — not an interpreter
 
 ```text

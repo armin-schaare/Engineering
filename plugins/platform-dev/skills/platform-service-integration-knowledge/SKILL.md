@@ -1426,6 +1426,41 @@ the worked example.) Two traps when building that recovery:
   the browser followed, and the callback fails the same check. Re-enable the buttons if
   `signIn()` throws.
 
+#### Native clients (desktop app, CLI): the refresh token lives on the device
+
+A native app keeps the user's refresh token in a local store (keychain, an encrypted file). That
+token belongs to one **issuer** and one **client id**, and both of them change: each stage has its
+own OIDC app, so builds for different stages (a preview build and a signed release) have different
+client ids, and the issuer moves when the instance moves (itemis-accelerator-cf-infra#5 moves preview
+and live onto new ZITADEL instances, with new client ids). Four rules follow.
+
+- **Issuer and client id are build or runtime settings, never constants in code.** They change per
+  stage and per instance move. Fail a release build when either is empty.
+- **Store the issuer and client id with the refresh token, and drop the token locally when they
+  differ from the running build's.** A token from another client or issuer is useless. Without this
+  binding the app only notices when the refresh grant is refused, and the refusal code depends on
+  the IdP and the case. prism.app!657 got `400 invalid_request` from ZITADEL for a token kept from
+  before an update, while the code it handled was `invalid_grant`, so the stale token stayed in the
+  store and every check failed. With the binding, a build switch or an instance move leads to the
+  sign-in prompt every time, whatever the refresh grant would answer. Log the refusal's
+  `error_description` along with the code (never the token), so the next unexpected refusal names
+  its cause.
+- **Serialize refreshes across processes, not only within one.** ZITADEL rotates the refresh
+  token on every use. A desktop app often runs several processes on one store (the app, a local
+  server, an MCP server the AI client starts), and two of them refreshing at once spend the same
+  single-use token: one wins, the other is refused. Use a file lock around the refresh that waits
+  longer than a refresh can take. A lock that is only *taken over* after a short wait does not count:
+  prism.app's earlier lock gave up after 5 s although a refresh could take 30 s. Write the holder's
+  process id into the lock, so a lock left by a dead process is taken over at once. Read the store
+  again under the lock and use the newest token. Sign-out must not wait long for that lock.
+- **Installed builds pin the issuer, and the PS accepts only one.** A build bakes in the instance
+  it signs in against, while a PS instance validates exactly one issuer (`openid_url`). When a
+  stage's PS switches issuer, every installed copy built for the old one loses access at that
+  moment. Keeping the old IdP instance running does not help: its tokens are no longer accepted.
+  Either the app resolves issuer and client id at runtime from a source the operator controls, so
+  the cutover reaches installed copies, or the cutover is announced together with the release users
+  must install. List every installed native app among the relying parties in an instance-move plan.
+
 ### Plane B — backend → Platform Service calls
 
 When the app's **backend** calls the PS, there are two sub-cases. **Pick by whether a user
@@ -1566,6 +1601,31 @@ transaction, with no admin token. The identity must have authenticated against t
 than being skipped. Then there is no separate call that can fail after the organization exists,
 and no orphaned organization.
 
+**Send that request from the backend that holds the identity, never from the browser.** Only the
+holder of an identity's credentials knows its subject id, and the field was added on the
+understanding that the browser never handles a service identity in any form
+([platform-service#216](https://gitlab.com/itemis/solutions/pltf/platform-service/-/work_items/216)).
+A browser-based app therefore routes organization creation through that backend: it forwards the
+creator's token unchanged, adds its own `sub` as `service_account_subject_id`, passes the PS's
+answer through, and does not retry (a retry after a lost answer hits the slug the first attempt
+took). A product that does not use the identity creates organizations at the PS directly. Do not
+publish the subject id in frontend configuration instead: it moves backend topology into the
+client, and the earlier frontend-configured *user id* went unset in every host and silently
+granted nothing (secana-specs spec 026, itemis/solutions/secana-specs#311).
+
+**No grant-repair path on the user plane.** An "ensure" that grants the role later under a
+user's token — on the first provider-key save, say — needs an organization owner since PS 1.8.0
+(§ *Your admin role must hold every permission it hands out*), and once the identity is marked
+internal (planned, see *Machine principals appear in member lists* below) the PS refuses it
+outright. Grant at creation, cover older organizations with an admin-plane backfill, and have the
+dependent action refuse with an operator-facing message while the grant is missing.
+
+**Give the identity a display name.** A service identity has no userInfo, so the PS names it
+`N.N.` ("nomen nescio") wherever it shows. Set a name that says what the identity can do — read
+every secret of its organizations, not just the one the app reads today — with the admin-plane
+`updateUser` (`PATCH /users/{user_id}`, field `name`), from deploy-time provisioning rather than
+from app code. `unique_name` stays the client id.
+
 **Granting a role of the app's own instead (PS ≥ 1.10.0).** Pass it as `service_account_role_fqn`
 (SDK `serviceAccountRoleFqn`) next to `service_account_subject_id`
 ([platform-service#286](https://gitlab.com/itemis/solutions/pltf/platform-service/-/work_items/286)),
@@ -1618,6 +1678,17 @@ contract added for exactly this and covers any machine principal including the r
 while the role FQN still catches your own identity on a record the PS has not classified yet —
 precisely the rollout window. The SDK maps an absent `kind` to `undefined` rather than throwing,
 so that window is safe.
+
+> **Planned: the PS hides app-provisioned identities itself
+> ([platform-service#306](https://gitlab.com/itemis/solutions/pltf/platform-service/-/work_items/306)).**
+> A user property `internal`, separate from `kind`, marks an identity an app provisions for its own
+> operation. Listings and member counts leave it out, a read by id still returns it, and its
+> memberships are created, changed and removed on the admin plane only, apart from the grant in
+> `createOrganization`. The kinds are redefined GitLab-style: `service_account` is a standalone
+> principal with any number of memberships, `bot` one bound to a single PS-issued access token.
+> Once that release is out, drop the client filter and show a visible machine principal's kind as
+> a tag ("Service Account" / "Bot"): filtering on `kind` would also hide the service accounts and
+> bots a customer adds on purpose. Until then, the filter above stands.
 
 > **Don't reach for B2 by default.** A common mistake is wiring every PS call through an
 > app-wide admin token (+ on-behalf) — which today is doubly wrong, since the admin key does not
@@ -2820,7 +2891,7 @@ duplicate an org-wide value `_LIVE`/`_PREVIEW` — it's misleading noise and dri
 | The plan/feature deploy step fails with `409 ALREADY_EXISTS` on every run after one partial failure | An imperative create-only migration chain; the write that succeeded is repeated, and the version marker was never written | A declarative sync: `POST`, and on `409` `PATCH` (create-web-backend `platform-migrations` is the anti-pattern) |
 | A feature or plan FQN with a typo'd namespace (`anaylze:…`) is stuck on the instance | FQNs are immutable, and the PS checks only syntax | Validate the namespace in the preconfiguration script before writing (§ *Naming plan and feature FQNs*) |
 | A former member still shows up as holding a seat | Removing a membership does not release that member's seats | Remove the seats in every subscription before removing the membership |
-| Your app's users see a service account in the team list / member count | The service identity is a member of every tenant org and the PS returns it like any member | Filter machine principals at the single facade — on `kind` (1.6.2) **and** the role FQN, since `kind` is absent on records the PS has not classified yet |
+| Your app's users see a service account in the team list / member count | The service identity is a member of every tenant org and the PS returns it like any member | Filter machine principals at the single facade — on `kind` (1.6.2) **and** the role FQN, since `kind` is absent on records the PS has not classified yet. Planned: the PS leaves `internal` identities out itself (platform-service#306); then drop the filter |
 | Admin credential reachable in browser dev tools | Plane-B secret leaked into the client bundle (e.g. `NEXT_PUBLIC_` prefix, imported into a client component) | Keep s2s code `import 'server-only'`; never prefix `NEXT_PUBLIC_`; audit the client bundle |
 | Works locally, `403` in CF | Used `public_url` (or hardcoded URL) instead of internal `credentials.url`, or missing network policy | Read `Configuration.basePath` from `VCAP_SERVICES.credentials.url`; run `cloud-foundry-shared-service-consumer` |
 | Every call attributed to "the API key", no audit trail | Shared anonymous `x-api-key` still in use | Migrate to a per-app service identity (bearer) |

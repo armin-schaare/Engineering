@@ -362,9 +362,11 @@ integration test (§3 mapping table) rather than a one-time manual check:
   instance-wide work needs a separate admin identity. They cannot be one identity — see the
   knowledge base § *B2*. Plan for **two** IdP identities, two env vars, and the per-org `service`
   grant made inside `createOrganization` by passing `serviceAccountSubjectId` (PS ≥ 1.7.0), so it
-  cannot fail after the organization exists; on an older PS, a separate grant step that runs
-  **before** the app writes its tenant row and aborts provisioning on failure. Retrofitting this
-  later is cheap only while the tenant count is near zero.
+  cannot fail after the organization exists. That call comes from the backend holding the
+  identity, under the creator's forwarded token, so a browser app routes organization creation
+  through it and the subject id never reaches the client. On an older PS, a separate grant step
+  that runs **before** the app writes its tenant row and aborts provisioning on failure.
+  Retrofitting this later is cheap only while the tenant count is near zero.
 - **Decide whose organization roles you extend — also before the first tenant.** Binding your
   `app:*` FQNs onto the PS built-in `owner`/`maintainer`/`member` is the default path and grants
   them to every organization on the instance. Owning your own roles is supported and intended

@@ -5,7 +5,8 @@
 
 The shared checks (`check-*.py` next to this file) come from the `claude-plugin-knowledge`
 skill of the skill-crafting plugin and are kept byte-identical to it; `/claude-plugin-audit`
-updates them. Checks of this repo's own go in `scripts/plugin-checks/local/` as
+updates them. Run this copy, never the template it is seeded
+from. Checks of this repo's own go in `scripts/plugin-checks/local/` as
 `check-*.py`: each is run with the repo root as its only argument, plus `--base REF` when
 given, and fails by exiting non-zero.
 
@@ -16,8 +17,8 @@ fetches the target branch and, in a shallow clone, the history the comparison ne
 the CI job that runs the hooks keeps its default shallow checkout. A local commit sets
 neither, so the pre-commit hook compares against nothing. Every check runs even after one
 fails, so a single run reports everything.
-`--root` checks another repository than the one this file sits in -- that is how the
-skills run the current templates against a repo before seeding them. `--shared-only` skips
+`--root` checks another repository than the one this file sits in, with the checks of
+this one. `--shared-only` skips
 the local checks: a run from outside the checked repo, such as skillship's delivery gate,
 then executes no code of that repo's.
 

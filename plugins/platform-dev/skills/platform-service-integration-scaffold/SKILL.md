@@ -376,6 +376,8 @@ role (request the IdP's roles claim) → record the `client_id`.
 > The service identity's authority comes from the per-org **`service`** role, not from its IdP
 > role — grant it in the same `createOrganization` call, by passing the identity's subject id as
 > `serviceAccountSubjectId` (PS ≥ 1.7.0), under the creator's own token (knowledge base § *B2*).
+> Send that call from the backend holding the identity, forwarding the creator's token; a browser
+> app routes organization creation through it, so the subject id never reaches the client.
 > When the backend needs other rights than `service` carries, register a role of the app's own and
 > pass it as `serviceAccountRoleFqn` in the same call (PS ≥ 1.10.0; any role but `owner`).
 > On an older PS, grant it separately right after creation, **before** the app writes its tenant

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Fail when a skill names material its readers cannot see.
+"""Fail when a tracked file names something its readers must not see.
 
-Skills often grow from work in projects their later readers have no access to:
-a customer's repositories, an employer's internal groups, a colleague's merge
-request. Once the skills ship beyond those projects, such names are noise at
-best and a leak at worst. This check finds them, from a list the repository
-keeps itself in `scripts/plugin-checks/local/confidential-names.json`:
+Text grows from work its later readers have no access to: a customer's
+repositories, a firm's clients, an employer's internal groups, a colleague's
+merge request. In a skill that ships beyond those projects, a website, public
+docs or an open-source repository, such names are noise at best and a leak at
+worst. gitleaks stops credentials; this check stops names, from a list the
+repository keeps itself in `scripts/name-guard/confidential-names.json`:
 
     {
       "rules": "AGENTS.md, *Customer-neutral content*",
-      "paths": ["plugins"],
+      "paths": "tracked",
       "exempt": ["plugins/internal-only"],
       "deny": ["acme", "widget(?!s)"],
       "allowed-refs": ["fluxcd/flux2", "typescript-eslint"]
@@ -35,15 +36,16 @@ keeps itself in `scripts/plugin-checks/local/confidential-names.json`:
   list; a second repository with a list of its own names its own variables
   (`hmac-key-env`, `hmac-list-env`).
 - `allowed-refs` — projects whose public issues, merge requests and pull
-  requests a skill may cite. Any other `<project>#<n>` or `<project>!<n>` is a
-  `REF`. `"refs": false` turns this part off, for repositories that are not
-  skills (a website's `#` and `!` mean other things).
-- `paths` — what is scanned, relative to the repository root (default: those of
-  `plugins`, `skills`, `agents` and `commands` that exist). `"tracked"` scans
-  every file git tracks instead, so a new directory is covered without an edit
-  here; narrow it with `exempt`.
+  requests the text may cite. Once the key is there, any other `<project>#<n>`
+  or `<project>!<n>` is a `REF`. Without it no reference is checked, since `#`
+  and `!` mean other things in most repositories; `"refs": true` or `false`
+  overrides that.
+- `paths` — what is scanned, relative to the repository root: a list of files
+  and directories, or `"tracked"` (the default) for every file git tracks, so a
+  new directory is covered without an edit here; narrow it with `exempt`.
 - `exempt` — paths below those that are not scanned, such as a plugin that
-  ships only to the organization the names belong to.
+  ships only to the organization the names belong to. The configuration file
+  itself is never scanned.
 - `rules` — where the repository explains the rule; printed with the findings.
 
 Normalizing a name or a run of words: Unicode case folding, accents removed,
@@ -54,9 +56,13 @@ names in FILE, one per line (`#` starts a comment), under the same key; without
 FILE it reads the clear list from `hmac-list-env`.
 
 Without the configuration file the check has nothing to look for and passes. A
-finding is fixed in the skill: replace the name with a neutral one
-(`example.com`, Acme, `<group>/<project>`) and keep the lesson, its date and its
-versions.
+finding is fixed in the text: replace the name with a neutral one
+(`example.com`, Acme, `<group>/<project>`, a sector) and keep the lesson, its
+date and its versions.
+
+The script uses the standard library only and installs nothing. It comes from
+the git-hooks-knowledge skill (git-essentials plugin) and is copied unchanged:
+a wrong rule is fixed there.
 
 Usage:
     python check-confidential-names.py [REPO_ROOT] [--config FILE] [--base REF]   # --base is accepted and ignored
@@ -82,8 +88,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-CONFIG = Path("scripts") / "plugin-checks" / "local" / "confidential-names.json"
-DEFAULT_PATHS = ["plugins", "skills", "agents", "commands"]
+CONFIG = Path("scripts") / "name-guard" / "confidential-names.json"
 TEXT_SUFFIXES = {".md", ".json", ".jsonc", ".yml", ".yaml", ".py", ".sh", ".ps1", ".mjs",
                  ".js", ".ts", ".toml", ".txt", ".env", ".html", ".css", ".astro", ".svelte",
                  ".mdx", ".tsx", ".jsx", ".cjs", ".svg", ".xml"}
@@ -156,7 +161,8 @@ def main() -> int:
         if i < len(sys.argv) and not sys.argv[i].startswith("-"):
             positional = [a for a in positional if a != sys.argv[i]]
     root = Path(positional[0] if positional else ".")
-    config_rel = Path(option("--config") or CONFIG)
+    given = option("--config")
+    config_rel = Path(given or CONFIG)
     config_file = root / config_rel
     hash_names = option("--hash-names")
 
@@ -174,7 +180,7 @@ def main() -> int:
         key_env = str(config.get("hmac-key-env", "CONFIDENTIAL_NAMES_KEY"))
         list_env = str(config.get("hmac-list-env", "CONFIDENTIAL_NAMES_LIST_FILE"))
         allowed = {str(a) for a in config.get("allowed-refs", [])}
-        check_refs = bool(config.get("refs", True))
+        check_refs = bool(config.get("refs", "allowed-refs" in config))
         name_re = re.compile(r"\b(?:" + "|".join(deny) + r")", re.IGNORECASE) if deny else None
     except (OSError, ValueError, re.error) as exc:
         print(f"  BROKEN  {config_rel.as_posix()}: {exc}")
@@ -215,7 +221,7 @@ def main() -> int:
         notes.append(f"  SKIP    {len(hashed)} hashed name(s): no key in ${key_env} or ${key_env}_FILE")
         hashed = set()
 
-    tracked = config.get("paths") == "tracked"
+    tracked = config.get("paths", "tracked") == "tracked"
     if tracked:
         try:
             paths = tracked_paths(root)
@@ -223,8 +229,8 @@ def main() -> int:
             print(f"  BROKEN  `paths: tracked` needs git: {exc}")
             return 1
     else:
-        paths = config.get("paths") or [p for p in DEFAULT_PATHS if (root / p).exists()]
-    exempt = config.get("exempt", [])
+        paths = config["paths"]
+    exempt = [*config.get("exempt", []), config_rel.as_posix()]
 
     for rel, path in scanned_files(root, paths, exempt, tracked):
         try:
@@ -253,8 +259,9 @@ def main() -> int:
         rules = config.get("rules")
         print(f"\n{len(findings)} finding(s)" + (f"; the rule: {rules}" if rules else ""))
         return 1
+    shown = exempt[:-1]  # the configuration file itself goes unsaid
     scope = ("every tracked file" if tracked else ", ".join(paths)) + (
-        f" (except {', '.join(exempt)})" if exempt else "")
+        f" (except {', '.join(shown)})" if shown else "")
     print(f"  OK      no confidential names in {scope}")
     return 0
 

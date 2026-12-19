@@ -33,7 +33,8 @@
         ".pre-commit-config.yaml": {
           "ownership": "seeded",
           "seeded-from": "4f2c18ee1e88d45aae3ec799991fbcc8467fca57",
-          "sha256": "627d8bb6be301783f005b59f7d1135aa843d4a95fa23d7a4f6eddd90a1018979"
+          "sha256": "627d8bb6be301783f005b59f7d1135aa843d4a95fa23d7a4f6eddd90a1018979",
+          "source-sha256": "5273b2a0f8ede7e214dd5eb4a6a47615e69e3325f21ace9d5de82b2cb9d021f9"
         },
         ".prettierignore": {
           "ownership": "seeded",
@@ -370,7 +371,7 @@
         },
         "plugins/dev-machine-gears/skills/dev-disk-reclaim/references/satellite-python.md": {
           "ownership": "owned",
-          "sha256": "182a62db05faa5d9aa0430a55e01819f93552646dc19a50e1d6f80b444119e76"
+          "sha256": "41fa751028b5cab7ca9516b08434d77a14819392a634295e5cc38e5bff828cda"
         },
         "plugins/dev-machine-gears/skills/dev-disk-reclaim/scripts/Audit-PythonInstalls.ps1": {
           "ownership": "owned",
@@ -446,7 +447,7 @@
         },
         "plugins/dev-machine-gears/skills/python-uv-doctor/SKILL.md": {
           "ownership": "owned",
-          "sha256": "a85a84418410fe726d473d14e48229d146155d43ec72b249751d92e3f74741d7"
+          "sha256": "1ca084d71910e47a49a421cc756d3bb6ff42d7ab75255b5867874a5b74992360"
         },
         "plugins/dev-machine-gears/skills/python-uv-doctor/scripts/Repair-PythonUv.ps1": {
           "ownership": "owned",
@@ -462,7 +463,7 @@
         },
         "plugins/platform-dev/skills/platform-service-integration-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "97485c1d438f984b4b327aa5c6aba6e736572c25180228cc50f6d0b3a066e170"
+          "sha256": "0316c7ee5eaa6b36693f3e0ca8ef29380e51c6e39726aa9283a9d8fdcec6626d"
         },
         "plugins/platform-dev/skills/platform-service-integration-knowledge/references/billing-providers/index.md": {
           "ownership": "owned",
@@ -490,7 +491,7 @@
         },
         "plugins/platform-dev/skills/platform-service-integration-planning/SKILL.md": {
           "ownership": "owned",
-          "sha256": "11e7448d206cf28efb629e9a47b648ea3fe60b9e705cdaa2b1ad66a65ba89de0"
+          "sha256": "e6d87d7e5e486f8abe5fd74a69560ff8b921e6473498a14a6f90133d7b59f166"
         },
         "plugins/platform-dev/skills/platform-service-integration-planning/templates/docker-compose.platform-service.yml": {
           "ownership": "owned",
@@ -518,11 +519,11 @@
         },
         "plugins/platform-dev/skills/platform-service-integration-review/SKILL.md": {
           "ownership": "owned",
-          "sha256": "86e6267f14676e8b6f01980c9901bb1a3b7b0fb62180ad5d1abac5e63c26c396"
+          "sha256": "6c2926c990c25707d962702d371e98cc3c8d543ace9f1771a83fade0a072b7ff"
         },
         "plugins/platform-dev/skills/platform-service-integration-scaffold/SKILL.md": {
           "ownership": "owned",
-          "sha256": "d74f75ae441854a3d750f1170a282b70d7c445bf7ffcb17d7e65b72c9945b7c3"
+          "sha256": "427ff6d78d66b201831e76d0fb8ae396633b4027637aa5c1d59b645080b583d4"
         },
         "plugins/platform-dev/skills/platform-service-integration-scaffold/templates/adr-platform-service-auth.md": {
           "ownership": "owned",
@@ -1016,13 +1017,13 @@
           "ownership": "owned",
           "sha256": "802386d1a05f42a1a873859445b2c26ce72f442b7e4bbfe049b20e85e87c48ba"
         },
+        "scripts/name-guard/check-confidential-names.py": {
+          "ownership": "owned",
+          "sha256": "15cc09224d682d87fbbd96f2054fc26f7c18d68e43ec9341bc9b832d1a76f83c"
+        },
         "scripts/plugin-checks/README.md": {
           "ownership": "owned",
-          "sha256": "be7100bfc36e5efca95e05834b1a9390e949ec19bef0d3ef1f1ecb6797f42fea"
-        },
-        "scripts/plugin-checks/check-confidential-names.py": {
-          "ownership": "owned",
-          "sha256": "967a21f0dae48bbeee44b5009732dc52db914c5bacc5254a1dbcc6b6ee7ccaba"
+          "sha256": "450704dbfff6f703de4320c14615de12e2cfedca7246b11b077df6a4d0a7acf7"
         },
         "scripts/plugin-checks/check-plugin-manifests.py": {
           "ownership": "owned",
@@ -1042,10 +1043,10 @@
         },
         "scripts/plugin-checks/run-plugin-checks.py": {
           "ownership": "owned",
-          "sha256": "fc9059449b4c97c840fd33d876ad8344e47aee6cea95875917c269796e08220a"
+          "sha256": "9ccd1752ba4a634f962d824284b19494a693f687b155f3029aa4175f5bd1a559"
         }
       },
-      "lock-digest": "sha256:c766f1e3aa2c66fc9d6de2f64f3aefbdf72d01b2eabcfcd6ecb77d1040803212",
+      "lock-digest": "sha256:9397f57b73c4f693eaafc69f8e304455b6308d4fe41550aeb90e78bd11facfaa",
       "plugins": [
         "agentic-dev",
         "aws-deploy",
@@ -1056,7 +1057,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@bfa2f484a465004d6ae1e4bf14723bfdbb339027"
+      "source": "dev-catalysts@d866ab9cfefda813ca3e7b213db25367f70fe782"
     }
   }
 }

@@ -78,12 +78,14 @@ it finds and fetches the target branch itself (`GITHUB_BASE_REF`,
 | `check-skill-crossrefs.py` | Drift between skills: dead links, byte-identical copies, drifted declared copies, stale templates, skills missing from a README, links leaving their plugin, undeclared plugin dependencies, and skill dependencies (`metadata.requires`) that do not match what the skill's files rely on. `--write-requires` adds the missing ones |
 | `check-plugin-manifests.py` | Broken `marketplace.json` or `plugin.json`, a `version` in `marketplace.json`, unlisted plugin directories, and — with `--base` — a versioned plugin changed without a version bump |
 | `check-secrets.py` | Credentials in tracked files |
-| `check-confidential-names.py` | Names of projects, organizations and domains the skills' readers cannot see (in clear text, or as keyed hashes for names that must not be written down), and issue or merge request references outside the allowed public projects, all from `local/confidential-names.json`; passes without that file |
 
 ## Do not edit the shared checks
 
 Every file in this directory except `local/` comes from the `claude-plugin-knowledge` skill of
-the skill-crafting plugin and is kept byte-identical to it. `/claude-plugin-audit` reports a
+the skill-crafting plugin and is kept byte-identical to its template. The templates are only
+what these files are seeded from: checks always run from this directory. The name guard for
+confidential names is no plugin check: it lives in `scripts/name-guard/`, set up by the
+`git-hooks-setup` skill of the git-essentials plugin. `/claude-plugin-audit` reports a
 copy that differs and updates it. A local edit is overwritten by that update; a rule that is
 wrong belongs fixed in the skill.
 
@@ -92,35 +94,6 @@ wrong belongs fixed in the skill.
 - **`local/check-*.py`** — a check only this repository needs. The runner calls each with the
   repository root as its only argument, plus `--base REF` when given; it fails by exiting
   non-zero.
-- **`local/confidential-names.json`** — what `check-confidential-names.py` looks for: the
-  names that must not appear in shipped skills (`deny`, case-insensitive regular expressions),
-  the public projects whose issues the skills may cite (`allowed-refs`), what is scanned
-  (`paths`, `exempt`), and where the rule is explained (`rules`):
-
-  ```json
-  {
-    "rules": "AGENTS.md, *Customer-neutral content*",
-    "paths": ["plugins"],
-    "exempt": ["plugins/internal-only"],
-    "deny": ["acme", "widget(?!s)"],
-    "allowed-refs": ["fluxcd/flux2"]
-  }
-  ```
-
-  A name that must not be written down even here, such as a client of a firm whose client
-  list is confidential, goes into `deny-hmac` as a keyed hash instead: the key stays out of
-  the repository (`CONFIDENTIAL_NAMES_KEY`, or a file named by
-  `CONFIDENTIAL_NAMES_KEY_FILE`; in CI a secret), the clear list stays with the key, and
-  `check-confidential-names.py --hash-names <list>` prints the hashes to paste. Without
-  the key the hashed names are skipped locally and fail the check in CI. Where the clear
-  list's path is in `CONFIDENTIAL_NAMES_LIST_FILE`, a `deny-hmac` out of step with it
-  fails as `STALE`, and `--hash-names` reads it without an argument; a repository without
-  `deny-hmac` ignores both variables, and a second list gets variables of its own
-  (`hmac-key-env`, `hmac-list-env`). `--config <file>`
-  lets a repository that is not a plugin repository keep the file elsewhere,
-  `"paths": "tracked"` scans every file git tracks there, and `"refs": false` turns off
-  the `REF` findings.
-
 - **`local/copies.json`** — files kept as copies on purpose, where a shared file or a plugin
   dependency cannot reach the consumer (for example a packager that bundles one skill folder on
   its own). `check-skill-crossrefs.py` then stops reporting them as `CLONE` and instead fails

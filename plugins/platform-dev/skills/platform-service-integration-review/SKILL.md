@@ -115,9 +115,21 @@ grep for the phrase, not by re-reading the file you flagged.
   insert and be fatal, so a tenant row implies a successful grant. Flag 🟠 a grant done *after*
   local provisioning, or one that swallows failure: both create tenants that look fine until the
   first secret read.
+- [ ] **The browser never handles the service identity.** Expect the `createOrganization` call
+  that carries `serviceAccountSubjectId` to come from the backend holding that identity, which
+  forwards the creator's token and adds its own `sub`. Flag 🟠 a subject id (or a PS user id) of
+  a service identity in frontend configuration, the client bundle or a browser-issued
+  `createOrganization`: it moves backend topology into the client (platform-service#216).
+- [ ] **No user-plane grant repair.** Flag 🟡 an "ensure" that grants the identity's role under
+  a user's token after creation — on a key save, say: it needs an owner since PS 1.8.0, and the PS
+  will refuse it for internal identities (platform-service#306). Expect the dependent action to
+  refuse with an operator-facing message, and an admin-plane backfill as the repair.
 - [ ] **Machine principals are filtered out of member listings.** The service identity is a
   member of every tenant org. Flag 🟠 a team view / member count / assignee picker that renders
   it as a person; the filter belongs at the single client facade, on `kind` **and** the role FQN.
+  Once the PS hides `internal` identities itself (planned, platform-service#306), flag 🟡 a
+  remaining filter on `kind`: it hides machine principals a customer added on purpose. Expect a
+  "Service Account" / "Bot" tag instead.
 - [ ] **B1 specifics (if used):** the **end-user OIDC `client_id`** must be allow-listed on
   the instance and the user token must carry `aud` = the PS project (login requests the
   audience/roles scopes). The token is captured/forwarded **server-side** and **not** placed
@@ -247,6 +259,21 @@ grep for the phrase, not by re-reading the file you flagged.
   app's Development Mode; ZITADEL accepts any loopback port for a native app. Flag 🟡 Development
   Mode switched on for that reason. It is needed only for a plain-`http` redirect on a web or
   user-agent app (local development); flag 🟠 it on an app a stage's users sign in through.
+- [ ] **Native clients: the stored refresh token is bound to its issuer and client id.** Flag 🟠 a
+  desktop or CLI app that keeps a refresh token without the issuer and client id it was issued
+  for, and so finds out about a build switch (preview build vs signed release: different per-stage
+  clients) or an instance move (itemis-accelerator-cf-infra#5) only from the refresh grant's
+  refusal. The refusal code varies (prism.app!657: ZITADEL answered `invalid_request`, the app
+  handled only `invalid_grant`), so a handler keyed on one code leaves the stale token in the store
+  and every check fails. Expect the binding checked locally before any refresh, the token dropped on a
+  mismatch, and the refusal's `error_description` logged with its code. Flag 🔴 an issuer or client
+  id hard-coded in source: both change per stage and per instance move. Knowledge base § *Native
+  clients*.
+- [ ] **Native clients: refreshes are serialized across processes.** With rotation, two processes
+  on one token store (app, local server, MCP server) that refresh at once spend the same
+  single-use token. Flag 🟠 a refresh with no cross-process lock, or one whose lock is taken over
+  sooner than a refresh can take. Flag 🟡 a sign-out that waits for that lock as long as a refresh
+  does.
 - [ ] **ZITADEL:** the login app's **Access Token Type is JWT**, not Bearer/opaque — the PS does
   stateless JWKS validation and can't decode an opaque token (→ `403`/`Invalid token`). Flag
   Bearer/opaque as 🔴.
