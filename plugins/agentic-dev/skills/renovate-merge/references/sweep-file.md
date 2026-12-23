@@ -110,7 +110,7 @@ user's (*Take charge*).
 
 | Repository | PRs/MRs | Post-merge pipeline |
 | --- | --- | --- |
-| repo (target branch) | [!n](url) update, [!m](url) update | ✅ <pipeline id> / running / ❌ … |
+| repo (target branch) | [!n](url) update, [!m](url) update; Renovate automerged [!k](url) lock file maintenance; merged by @user: [!j](url) update | ✅ <pipeline id> / running / ❌ … |
 
 ## Handled
 
@@ -121,6 +121,11 @@ user's (*Take charge*).
 | PR | To | Note |
 | --- | --- | --- |
 | [repo!n](url) | @user | the finding left in the comment, if any |
+
+## Related
+
+- [repo!n](url) update: closed by Renovate (autoclosed HH:MM, superseded by …) / closed by the sweep in favor of [!m](url)
+- [repo!n](url) <title>: not a Renovate PR, merged by @user at HH:MM; bears on the sweep because …
 
 ## Dashboards
 
@@ -149,6 +154,18 @@ unlabeled and why: still open, or outside the scope>.
   each with the outcome) after them; reference sections last. This differs from the
   maintainer hand-back, where *Handled* follows *Open ends*: a sweep file is read for what
   to do next, so the settled items go with the merged ones.
+- **The *Merged* table holds every Renovate PR merged in the scope this week, whoever
+  merged it**: the sweep's merges, Renovate's automerges (lock file maintenance, security
+  fixes) and a colleague's merges, each in its repository's row, with who merged it named
+  when it was not the sweep. The *Merged* count counts every PR in the table. Do not leave
+  them in a paragraph below the table: a row is where the user looks for what landed in a
+  repository, and its pipeline verdict covers them too. *(2026-12-21: Renovate's automerges
+  and a co-maintainer's merges sat in a paragraph under the table, and the user had them
+  moved into it.)*
+- ***Related*** **takes what has no row in *Merged* and is not handed off**: Renovate PRs closed without a merge
+  (autoclosed, superseded, closed by the sweep with a comment), and PRs that are not
+  Renovate's but bear on the sweep, such as a house-rule change that decides who may merge.
+  One line each, with who closed or merged it and when. It follows *Handed off*.
 - **Open ends keep their numbers** when they move to *Handled*, so a message that cites
   "open end 3" still resolves. Numbers are not reused.
 - **Take up a user note** on the next rewrite: act on it, then answer it in place in one line

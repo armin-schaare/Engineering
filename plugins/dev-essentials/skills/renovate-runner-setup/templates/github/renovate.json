@@ -32,6 +32,11 @@
       "schedule": ["* 0-9 * * 2-5"]
     },
     {
+      "description": "Minor releases of Renovate only. It publishes about eight releases a day, and each newer one pushed to the open pull request restarts the dry-run check, so a run rarely finds the check passed and the pull request never automerges. Patch fixes arrive with the next minor release.",
+      "matchPackageNames": ["renovate/renovate"],
+      "allowedVersions": "/^\\d+\\.\\d+\\.0$/"
+    },
+    {
       "description": "This workflow holds a private key that reaches every account it serves. A release only lands once it is three days old, giving a compromised one time to be pulled, and only as a pull request whose dry-run check must pass. Digest updates are excluded: a new SHA under an unchanged tag is the re-pointed tag the pinning exists to catch, so it waits for review.",
       "matchPackageNames": ["renovate/renovate", "renovatebot/github-action"],
       "matchUpdateTypes": ["minor", "patch"],

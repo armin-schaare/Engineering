@@ -231,7 +231,7 @@
         },
         "plugins/agentic-dev/skills/renovate-merge/references/sweep-file.md": {
           "ownership": "owned",
-          "sha256": "f69e55f781595a175238803d0e157cca0a6d633b56436ab9766d7f92b4922173"
+          "sha256": "b6087095d2a6e16568973bfa77c8dec06b268ba1d7ad9d1e41aab88b5566d869"
         },
         "plugins/agentic-dev/skills/workflow-audit/SKILL.md": {
           "ownership": "owned",
@@ -327,7 +327,7 @@
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/SKILL.md": {
           "ownership": "owned",
-          "sha256": "fd38c369f10a1c39118f3a5be4fb3f7d5216375e34a89665cbcd6cf10a53d544"
+          "sha256": "65f2059fb9b0212865bcac83d20a6d71ac564f98b5016ebf8ab47b15999786ab"
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/config.json": {
           "ownership": "owned",
@@ -335,7 +335,7 @@
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/renovate.json": {
           "ownership": "owned",
-          "sha256": "27cee5f476c0ff1c4983c4fde09e08e1949ad5fd7ea38d630d123364a10bac60"
+          "sha256": "2e964d9f677e6930675a2969d3532081ca450376fde390ecbbc789de2e3a2b66"
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/renovate.yml": {
           "ownership": "owned",
@@ -1057,7 +1057,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@d866ab9cfefda813ca3e7b213db25367f70fe782"
+      "source": "dev-catalysts@2fe021974d66161e8915fed804a339cdd1dbdea3"
     }
   }
 }

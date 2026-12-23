@@ -190,6 +190,28 @@ automated security review of a working runner and fixed:
 - **Automerge only Renovate and its Action, minor and patch only, as PRs**
   (`automergeType: "pr"`), so each bump must pass the dry-run job. Both release often;
   reviewing every bump would be a steady stream of identical PRs.
+- **On GitHub, skip Renovate's patch releases**, or its automerge rarely happens. In a version
+  `major.minor.patch`, take only those whose patch number is 0, the first release of each
+  minor line: 45.44.0 and 45.45.0, but not 45.44.4. The rule is `"allowedVersions":
+  "/^\\d+\\.\\d+\\.0$/"`, and with it:
+
+  | Update of `renovate/renovate` | Example | PR opened | Merged |
+  | --- | --- | --- | --- |
+  | Patch | 45.44.0 → 45.44.4 | No | Its fixes arrive with the next minor |
+  | Minor, patch number 0 | 45.44.0 → 45.45.0 | Yes, once three days old | By Renovate, once the dry run passes |
+  | Minor, other patch number | 45.44.0 → 45.45.2 | No, 45.45.0 is proposed instead | — |
+  | Major, patch number 0 | 45.44.0 → 46.0.0 | Only after a tick on the Dependency Dashboard | By hand |
+
+  Renovate's Action is not affected: its minor and patch releases still open PRs and
+  automerge. Why the rule is needed: Renovate published 120 releases in 15 days, 29 of them
+  with patch number 0. With `platformAutomerge: false`, a run merges only a PR whose checks it
+  finds green, and a run that pushes a newer version to the PR restarts them; at eight
+  releases a day, nearly every 8-hourly run did. `updateNotScheduled: false` is not a way out:
+  outside the schedule Renovate then leaves the branch before it reaches the automerge step.
+  The GitLab template needs no such rule for its automerge, because `platformAutomerge` keeps
+  its default there and GitLab itself merges the MR when the pipeline passes. *(2026-12-23:
+  one PR went through three versions in three runs without merging. Dry runs of the rule at
+  Renovate 45.44.0 offered no patch release any more, and still the next minor.)*
 - **Never automerge `digest` updates.** A new SHA under an unchanged tag is precisely the
   re-pointed tag the pinning exists to catch, so it waits for a human. Exempt them from the
   release age (`"matchUpdateTypes": ["digest"], "minimumReleaseAge": null`): a digest has no
