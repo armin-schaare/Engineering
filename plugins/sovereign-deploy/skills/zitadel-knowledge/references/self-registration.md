@@ -55,7 +55,9 @@ curl -s -X "$METHOD" "$ZITADEL_API/management/v1/policies/login" \
 ```
 
 Console equivalent (one-off): **Organization → Settings → Login Behavior and Security → "User
-Registration allowed"** (the checkbox in the *Login Form* section). Endpoints verified against the
+Registration allowed"** (the checkbox in the *Login Form* section). Do not confuse it with
+"Organization Registration allowed" directly below it: that one lets anyone create a whole
+organization and belongs **off** ([`instance-hardening.md`](instance-hardening.md)). Endpoints verified against the
 ZITADEL Management API (June 2026): `GET /management/v1/policies/login` returns
 `{ policy: { allowRegister, isDefault, … } }`; `POST` is `AddCustomLoginPolicy`, `PUT` is
 `UpdateCustomLoginPolicy` (both take the full policy body). `secondFactors`/`multiFactors`/`idps`

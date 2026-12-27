@@ -49,7 +49,7 @@ debugging anything.
 > Four failures surfaced only in CI, after every command had been verified by
 > hand:
 >
-> - The CLI cannot run on Alpine.
+> - The CLI cannot run on Alpine (before 0.25.0).
 > - A newer CLI could not see a router-era site (see *Router era vs.
 >   edge-rule era* in the knowledge base).
 > - A bodyless `bunny api POST` hangs on stdin.
@@ -114,9 +114,9 @@ other. Steps marked *preview only* are skipped when there is no preview site.
 ## Prerequisites
 
 - [ ] `bunny` CLI installed and authenticated — `npm install -g @bunny.net/cli`,
-      then `bunny login`; verify with `bunny whoami`. This also puts the
-      account API key on disk, which is what Phase 4 wires into CI — no
-      separate key creation step exists
+      then `bunny login`; verify with `bunny whoami`. This puts the
+      account API key on disk, for provisioning by hand. CI gets its own scoped
+      key in Phase 4
 - [ ] `jq` available (used to inspect pull zone and storage zone settings)
 - [ ] **GitLab:** a project with Maintainer access, for CI/CD variables.
       **GitHub:** a repository with admin rights, for secrets, variables and
@@ -369,23 +369,49 @@ settings that nothing keeps in sync.
 
 ### Phase 4a — GitLab: wire the CI/CD variables
 
-**No key needs creating.** `bunny login` (Prerequisites) already stored the
-account's API key locally — read it from `profiles.default.api_key` in
-`~/.config/bunnynet.json`, or copy it from the Bunny dashboard. It is the same
-key the developer's own CLI uses; see the warning in **Credentials** in the
-knowledge base for what sharing it costs, and raise that with the user rather
-than setting the variable silently.
+**Create one scoped API key per repository** — never the account key that
+`bunny login` stored. Read **Scoped API keys** in the knowledge base first: it
+says why these permissions are enough, and that no deploy has been run with a
+scoped key yet.
 
-The account API key is shared across sites; everything else is per site. Mark
-both secrets **masked**, and **protected** — which is why the preview branch
-must itself be protected, or its pipeline cannot read them.
+The user creates it in the dashboard, **Account → Scoped API keys → Create API Key**:
+
+1. **Name** `<product>-website-deploy`. **Expires** 1 y; note the date where the
+   project keeps its deadlines, because the pipeline stops on that day.
+2. **Allowed IPs** empty, unless the runner has a fixed address.
+3. **Permissions:** Storage zones → **Selected** → the site's storage zone →
+   `Update`. Pull zones → **Selected** → the site's pull zone → `Update`. With a preview
+   site, select its two zones as well. If a preset is used, switch both products to
+   **Selected** afterwards, since a preset covers all zones, and remove what is not
+   listed here.
+4. Copy the key straight into the CI secret. It is shown once.
+
+Then identify the site by its **storage zone ID** (`BUNNY_STORAGE_ZONE_ID_*`), not its
+name: a key limited to selected zones cannot look a name up. `bunny sites list --output json` shows both
+IDs.
+
+The key is per repository; everything else is per site. Mark it **masked**, and
+**protected** — which is why the preview branch must itself be protected, or its
+pipeline cannot read it.
+
+**If the first deploy fails with `403`,** check the site ID and the selected zones, then
+widen the key one step at a time: same permissions on all zones, then more
+permissions. Record in the knowledge base what was missing. The account key is
+the last resort, and only with the user's agreement.
+
+**Moving an existing project off the account key:** older pipelines pass the site name
+from `BUNNY_SITE_*`. Create `BUNNY_STORAGE_ZONE_ID_*` first, then switch the pipeline to
+it; the ID works with either key. Let one deploy pass, delete `BUNNY_SITE_*`, replace the
+secret and re-run the deploy; an unchanged build still updates the edge rules and
+purges, so it exercises the key. Regenerate the account key once no pipeline uses it
+any more, since it has been sitting in CI.
 
 > [!IMPORTANT]
 > **Always suffix the per-site variables with `_LIVE`, even when there is no
 > preview site.** Two reasons, and both are about the future rather than today:
 > a preview stage added later would otherwise require renaming live variables
 > in place — a migration nobody performs cleanly, and one that breaks the
-> pipeline the moment it is half-done. And an unsuffixed `BUNNY_SITE` does not
+> pipeline the moment it is half-done. And an unsuffixed `BUNNY_STORAGE_ZONE_ID` does not
 > say *which* target it deploys to, which is precisely the thing worth being
 > explicit about in a variable that publishes to production.
 >
@@ -402,8 +428,8 @@ must itself be protected, or its pipeline cannot read them.
 > Variables. That works and preserves masked values without anyone reading them
 > — but it is manual, easy to half-finish, and the masked ones cannot be
 > recreated by script, because their values cannot be read back out of GitLab by
-> API. If the account API key has since been rotated, they cannot be re-derived
-> from Bunny either. *(All verified 2026-09-01.)*
+> API. *(All verified 2026-09-01.)* Bunny shows a scoped key only once, so a lost
+> one has to be replaced by a new key.
 >
 > **Sequence it deliberately, because a half-done rename breaks the default
 > branch silently.** The moment a variable is renamed, the pipeline on `main`
@@ -418,17 +444,18 @@ must itself be protected, or its pipeline cannot read them.
 
 | Variable | Masked | Value |
 | --- | --- | --- |
-| `BUNNYNET_API_KEY` | yes | Account API key — `bunny` CLI auth, all sites |
-| `BUNNY_SITE_LIVE` | no | Site name |
+| `BUNNYNET_API_KEY` | yes | Scoped API key, limited to this project's zones |
+| `BUNNY_STORAGE_ZONE_ID_LIVE` | no | The site's storage zone ID, passed as `--site` |
 | `BUNNY_PULLZONE_ID_LIVE` | no | Numeric pull zone id, for the purge |
-| `BUNNY_SITE_PREVIEW` | no | *Preview only* |
+| `BUNNY_STORAGE_ZONE_ID_PREVIEW` | no | *Preview only* |
 | `BUNNY_PULLZONE_ID_PREVIEW` | no | *Preview only* |
 
 There is no storage zone password any more. It was needed only to upload
 `bunnycdn_errors/404.html`, which CLI 0.17+ made obsolete (Phase 5). On a
-project migrating from that setup, delete `BUNNY_STORAGE_PASSWORD_*` and
-`BUNNY_STORAGE_ZONE_*` after the pipeline without the upload step has run
-green.
+project migrating from that setup, delete `BUNNY_STORAGE_PASSWORD_*` and the zone
+name in `BUNNY_STORAGE_ZONE_LIVE` / `_PREVIEW` after the pipeline without the upload
+step has run green. Keep `BUNNY_STORAGE_ZONE_ID_*`: despite the similar name, the deploy
+needs it.
 
 Both jobs map their set onto unsuffixed names inside the job, so the job body
 stays single-copy.
@@ -437,9 +464,9 @@ The pipeline selects the `_LIVE` or `_PREVIEW` set from the branch, so the job
 body stays single-copy — see the template.
 
 > [!CAUTION]
-> The account API key is account-wide — it can delete zones and read billing.
-> Read it from the user's config or have them paste it directly into GitLab;
-> never echo it to a terminal.
+> Have the user paste the key directly into GitLab, or pipe it there as Phase 4b
+> does for GitHub; never echo it to a terminal. A scoped deploy key can still replace
+> the live site.
 >
 > **"Never echo it" includes passing it as a command-line argument.** Several
 > wrappers print the command they are about to run, so the key lands in the
@@ -457,18 +484,38 @@ body stays single-copy — see the template.
 
 ### Phase 4b — GitHub: wire the secret and the variables
 
-The same key as in Phase 4a — see its first paragraph and the caution after
-the variable table, which apply unchanged. Set it **without it ever reaching
-argv or the terminal**: `gh secret set` reads the value from stdin.
+The same kind of key as in Phase 4a, with the same permissions; its steps and the
+caution after the variable table apply unchanged. After creating the key in the
+dashboard, the user runs `gh secret set BUNNYNET_API_KEY --repo <owner>/<repo>` and
+pastes it at the hidden prompt, so it reaches neither argv nor the terminal.
+
+Or create the key through the API and pass it on in one step, **once the user has
+agreed to the permissions and the expiry**. This needs the account key of `bunny login`.
+*(Written from the API spec, 2026-12-23; not yet run.)*
 
 ```bash
-jq -r .profiles.default.api_key ~/.config/bunnynet.json \
-  | gh secret set BUNNYNET_API_KEY --repo <owner>/<repo>
-gh variable set BUNNY_SITE_LIVE --repo <owner>/<repo> --body <product>-website-live
-gh variable set SITE_URL_LIVE   --repo <owner>/<repo> --body https://<live-domain>
+bunny api GET /apikey/scoped/permissions --output json   # names of resource types and permissions
+BODY=$(jq -cn --arg sz <storage-zone-id> --arg pz <pull-zone-id> \
+  --arg exp "$(date -u -d '+1 year' +%Y-%m-%dT%H:%M:%SZ)" \
+  '{Name:"<product>-website-deploy", Expiry:$exp,
+    Permissions:["StorageZone.Update","PullZone.Update"],
+    Resources:{storagezone:[$sz], pullzone:[$pz]}}')
+KEY=$(bunny api POST /apikey/scoped --body "$BODY" --output json < /dev/null | jq -er .Key) \
+  && printf %s "$KEY" | gh secret set BUNNYNET_API_KEY --repo <owner>/<repo>
+unset KEY
+```
+
+If `gh` fails after the key was created, delete the key (its `Id` is in
+`bunny api GET /apikey/scoped`) and start again: it cannot be read a second time.
+
+Then the variables:
+
+```bash
+gh variable set BUNNY_STORAGE_ZONE_ID_LIVE --repo <owner>/<repo> --body <storage-zone-id>
+gh variable set SITE_URL_LIVE --repo <owner>/<repo> --body https://<live-domain>
 # preview only
-gh variable set BUNNY_SITE_PREVIEW --repo <owner>/<repo> --body <product>-website-preview
-gh variable set SITE_URL_PREVIEW   --repo <owner>/<repo> --body https://<preview-hostname>
+gh variable set BUNNY_STORAGE_ZONE_ID_PREVIEW --repo <owner>/<repo> --body <preview-storage-zone-id>
+gh variable set SITE_URL_PREVIEW --repo <owner>/<repo> --body https://<preview-hostname>
 gh secret list --repo <owner>/<repo>; gh variable list --repo <owner>/<repo>
 ```
 
@@ -497,9 +544,8 @@ for env in live preview; do
 done
 gh api -X POST repos/<owner>/<repo>/environments/live/deployment-branch-policies    -f name=main    -f type=branch
 gh api -X POST repos/<owner>/<repo>/environments/preview/deployment-branch-policies -f name=preview -f type=branch
-for env in live preview; do
-  jq -r .profiles.default.api_key ~/.config/bunnynet.json \
-    | gh secret set BUNNYNET_API_KEY --repo <owner>/<repo> --env "$env"
+for env in live preview; do   # paste a key at each prompt, best one per site
+  gh secret set BUNNYNET_API_KEY --repo <owner>/<repo> --env "$env"
 done
 gh secret delete BUNNYNET_API_KEY --repo <owner>/<repo>   # the repository-level copy
 ```
@@ -762,17 +808,18 @@ Read **Known gotchas** in `bunny-knowledge` first. Deployment-specific ones:
 | `deploy:preview` runs on a project with no preview site | `PREVIEW_BRANCH` still set while the job was left in place | Clear `PREVIEW_BRANCH` or delete the job |
 | Preview and live both deployed from one push | Both `rules:` matched — e.g. `PREVIEW_BRANCH` equals the default branch | They must differ; check the variable |
 | Preview site appearing in search results | `X-Robots-Tag` edge rule missing or matching the wrong hostname | Re-apply it against the preview hostname; the pipeline warns in `after_script` |
-| Job fails on an empty `BUNNY_SITE` | Variables were created unsuffixed (`BUNNY_SITE` rather than `BUNNY_SITE_LIVE`) | Rename them to the `_LIVE` set; the template maps suffixed project variables onto bare names inside the job |
+| Job fails on an empty `BUNNY_STORAGE_ZONE_ID` | Variables were created unsuffixed, or the project still has only the older `BUNNY_SITE_LIVE` | Create the `_LIVE` set (Phase 4a); the template maps suffixed project variables onto bare names inside the job |
 | Everything passes but you cannot tell whether CI ran | Someone deployed by hand first | Compare the record's `gitSha` to the pushed commit and check `current` moved. **Not** the shape of `id` — a healthy CI deploy is usually a content hash |
-| Every pipeline suddenly 401s | The shared account API key was rotated — CI and developers use the same one | Re-copy the new key into `BUNNYNET_API_KEY`; expect developers to need `bunny login` again |
+| A pipeline that worked suddenly 401s | Its scoped key expired or was deleted. If *every* pipeline 401s, they still share the account API key and it was regenerated | Clone the key in the dashboard with a new expiry and replace the secret. For a shared account key, move each project to a scoped key (Phase 4a) |
+| `403` with `scopedApiKey.forbidden` | The deploy passes the site name, which a key limited to selected zones cannot look up; or a zone or permission is missing from the key | Use the storage zone ID; compare the key's **Details** in the dashboard with Phase 4a. Keys cannot be edited, so clone or recreate |
 | `unchanged: false` but the site looks stale | Browser cache from before the site revalidated HTML (router era) | Hard-reload; confirm Phase 2 shows `public: 0` |
-| `Failed to execute bunny binary: spawnSync …/bunny ENOENT` | Alpine image; the CLI has no musl build | Use `node:22`, not `node:22-alpine` |
+| `Failed to execute bunny binary: spawnSync …/bunny ENOENT` | Alpine image with a CLI older than 0.25.0, which has no musl build | Use `node:22`, not `node:22-alpine` |
 | `No site found for "<name>"` on a site that exists | A router-era site seen through CLI ≥ 0.16 — **not** a bad key or an unset variable ([BunnyWay/cli#275](https://github.com/BunnyWay/cli/issues/275)) | `bunny sites migrate <storage-zone-id>`, and raise the pin in the same window. A bad key gives a 401 instead, which is how to tell them apart |
 | Deploy job burns its full timeout on the purge step | Bodyless `bunny api POST` blocking on stdin | `--body '{}' < /dev/null`; `\|\| true` cannot rescue a hang |
 | Live deploy ID is a content hash on every CI run | `\| tee deploy.json` creates an untracked file before the CLI reads the tree | Git-ignore `deploy.json` |
 | `environment:url` resolves to nothing in the GitLab UI | It was set to `$CI_ENVIRONMENT_URL`, which is *derived from* that field | Use the literal hostname |
 | GitHub: `deploy-site` fails with `Not logged in.` | The secret is empty in this run: an environment secret whose deployment branch policy excludes the branch, or a misspelled name | `gh secret list --env <env>`; check the environment's branch policy |
-| GitHub: deploys `site: ""` | The suffixed variable for this target does not exist, so `vars[...]` resolves to empty | `gh variable list`; the names must be `BUNNY_SITE_LIVE` / `_PREVIEW` exactly |
+| GitHub: deploys `site: ""` | The suffixed variable for this target does not exist, so `vars[...]` resolves to empty | `gh variable list`; the names must be `BUNNY_STORAGE_ZONE_ID_LIVE` / `_PREVIEW` exactly |
 | GitHub: two deployment records per run, one under `production` | The action's `deployments` input left at its default | `deployments: "false"`; the job's `environment:` already records it |
 | GitHub: a pull request's content went live | The workflow was wired to `pull_request` | Deploy only on `push` to the site branches and `workflow_dispatch`; check PR builds in a separate workflow that never deploys |
 | GitHub: the deploy ran a different CLI than expected | `cli_version` omitted, so the action's default range applied | Pass the exact pin |

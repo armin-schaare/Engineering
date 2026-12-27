@@ -28,12 +28,16 @@
 # lists below and leave the *_PREVIEW variables uncreated.
 #
 # Required settings — names and purposes only, never the values:
-#   secret    BUNNYNET_API_KEY        account API key (see the skill, Phase 4b)
-#   variable  BUNNY_SITE_LIVE         site name
-#   variable  SITE_URL_LIVE           canonical origin the generator writes into
-#                                     canonical tags and the sitemap
+#   secret    BUNNYNET_API_KEY            scoped API key: StorageZone.Update and
+#                                         PullZone.Update on this site's two zones
+#                                         (see the skill, Phase 4b); it EXPIRES
+#   variable  BUNNY_STORAGE_ZONE_ID_LIVE  identifies the site; the ID, not the
+#                                         name, because a key limited to selected
+#                                         zones cannot look a name up
+#   variable  SITE_URL_LIVE               canonical origin the generator writes
+#                                         into canonical tags and the sitemap
 # Preview only:
-#   variable  BUNNY_SITE_PREVIEW
+#   variable  BUNNY_STORAGE_ZONE_ID_PREVIEW
 #   variable  SITE_URL_PREVIEW
 #
 # Per-site variables are ALWAYS suffixed, even on a single-site project, for
@@ -109,10 +113,10 @@ jobs:
           test -s "$OUTPUT_DIR/deploy-cli.txt"
 
       - id: deploy
-        # Pinned by commit: this step holds an account-wide API key.
+        # Pinned by commit: this step holds the key that can replace the site.
         uses: BunnyWay/actions/deploy-site@931a74b9c45ea9f9f01435fbbf1649830e67d3b3 # deploy-site_0.1.2
         with:
-          site: ${{ vars[format('BUNNY_SITE_{0}', env.TARGET)] }}
+          site: ${{ vars[format('BUNNY_STORAGE_ZONE_ID_{0}', env.TARGET)] }}
           directory: ${{ env.OUTPUT_DIR }}
           api_key: ${{ secrets.BUNNYNET_API_KEY }}
           # PINNED, not the action's default range ("0.19"). 0.20.3 and

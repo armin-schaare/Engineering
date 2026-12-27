@@ -176,14 +176,15 @@ bunny whoami
 
 Config lands in the first of `$XDG_CONFIG_HOME/bunnynet.json`,
 `~/.config/bunnynet.json`, `~/.bunnynet.json`, `/etc/bunnynet.json`. For CI,
-set `BUNNYNET_API_KEY` or pass `--api-key`.
+set `BUNNYNET_API_KEY`. Since 0.25.1 the standalone binaries no longer load a `.env`
+from the current folder, so a key kept there has to be exported.
 
 There is **no Scoop or winget package** (checked 2026-08-31), so npm is the
 Windows route.
 
 > [!CAUTION]
-> **Pin the CLI version in CI, and do not run it on Alpine.** Two independent
-> failures, both first seen on 2026-09-01:
+> **Pin the CLI version in CI, and run a pin older than 0.25.0 on a glibc image.**
+> Two independent failures, both first seen on 2026-09-01:
 >
 > - **`bunny sites` changes architecture between minors.** It is a public
 >   preview, and 0.16.0 replaced the router with edge rules and a new state
@@ -232,13 +233,14 @@ Windows route.
 >   revert, nothing was published. Add `"automerge": false` to it where an
 >   automerge rule exists. The general rule is `renovate-knowledge` →
 >   *Dependencies only deploy or publish jobs run*.
-> - **The CLI cannot run on musl.** It ships prebuilt binaries and publishes no
->   musl build — `optionalDependencies` lists only `linux-x64`, `linux-arm64`,
+> - **Before 0.25.0 the CLI cannot run on musl.** 0.25.0 ships musl builds
+>   (cli#334; not exercised here). Older releases, the 0.21.1 pin included, have
+>   none — `optionalDependencies` lists only `linux-x64`, `linux-arm64`,
 >   `darwin-x64`, `darwin-arm64`, `windows-x64`. On `node:22-alpine` the package
 >   installs cleanly and then fails with `Failed to execute bunny binary:
 >   spawnSync …/cli-linux-x64/bunny ENOENT`. That `ENOENT` is the missing ELF
 >   interpreter, not a missing file, which is why it reads as a packaging fault
->   rather than a libc mismatch. Use a glibc image. *(Verified.)*
+>   rather than a libc mismatch. Use a glibc image. *(Verified up to 0.21.1.)*
 >
 > **Telling a credential problem from these:** a bad or absent key returns
 > `{"error":"Authorization has been denied for this request.","status":401}`.
@@ -321,6 +323,11 @@ content hash; identical content no-ops (`unchanged: true`); rollback and
 roll-forward both work and are pointer flips plus a purge, so no files move;
 `prune` never removes the live or previous deploy; dotfiles and `node_modules`
 are never uploaded.
+
+**A site created with CLI 0.23 or later keeps only the live and the previous deploy**
+(cli#317; older sites opt in). Rollback then reaches one deploy back, and
+`publish <id>` of an older one finds nothing. For more depth, set `sites.keep` in
+`bunny.jsonc` or pass `--keep <n>` to `sites deploy`. *(CLI changelog, not exercised.)*
 
 > [!WARNING]
 > **"Clean tree" is stricter than it sounds, and a CI workspace usually is not
@@ -681,37 +688,74 @@ arguments:
 
 | Credential | Used for | Where it lives |
 | --- | --- | --- |
-| Account API key | Everything via `bunny` / `bunny api` | `BUNNYNET_API_KEY`: a masked CI variable (GitLab) or an Actions secret (GitHub) |
-| Storage zone password | Uploading `bunnycdn_errors/404.html` | Masked CI variable; read via `bunny api GET /storagezone/<id>` |
+| Scoped API key (`bnyscpd_…`) | CI deploys, one key per repository | `BUNNYNET_API_KEY`: a masked CI variable (GitLab) or an Actions secret (GitHub) |
+| Account API key | Provisioning, domains and key management, by a person | The developer's own `~/.config/bunnynet.json`, never CI |
+| Edge Script deploy key | Publishing one Edge Script from CI | Actions secret, see *Standalone Edge Scripts* |
+| Storage zone password | Direct file access; the CLI reads it through the API by itself | Nowhere, normally |
 
 **`bunny login` does not mint a separate device token — it stores the account's
 own API key** at `profiles.default.api_key` in `~/.config/bunnynet.json`
 (72 chars). *Verified 2026-09-01:* the value there is byte-identical to the
-single key returned by `bunny api GET /apikey`, which carries role `User`. So
-no key needs creating for CI; the same one is already on the developer's
-machine after login.
+single key returned by `bunny api GET /apikey`, which carries role `User`. It has
+full access to the account, billing and DNS included, and never expires.
 
 > [!WARNING]
-> **CI and every developer's CLI therefore share one credential**, and it is
-> account-wide — it can delete any zone, read billing, and change DNS. Two
-> consequences follow, and neither is obvious:
->
-> - **Rotating it breaks everything at once.** Regenerating the key to cure a
->   CI leak logs out every developer; regenerating it for any other reason
->   silently breaks every pipeline.
-> - **Per-project blast radius is the whole account.** A pipeline for one
->   marketing site holds credentials that reach every other site.
->
-> **No per-zone or per-site key exists.** *Checked 2026-10-20:* `GET /apikey`
-> returns exactly one key (role `User`), and the documented team permissions
-> (Manage zones, Billing & legal, Support tickets, Abuse center, Manage users)
-> are category-wide — "Manage zones" covers every pull, storage and DNS zone
-> on the account. The closest thing to a CI-only credential is a dedicated
-> **team member** with only *Manage zones*, using that member's own API key:
-> it cannot touch billing or users, and it rotates independently of the
-> developers' key. Whether a team member's key works against the API at all is
-> **unverified** — Bunny's Terraform docs say team-member keys are not
-> supported there.
+> **Do not copy the account API key into CI.** Every pipeline would then share one
+> credential with every developer: a leak from one marketing site reaches the whole
+> account, and regenerating the key logs out every developer and breaks every
+> pipeline at once. A project still wired that way should move to a scoped key;
+> `bunny-deployment`, Phase 4, has the steps.
+
+### Scoped API keys
+
+Available since 2026-12-03. A scoped key goes in the same `AccessKey` header and is
+limited to chosen permissions, resources, IP addresses and an expiry date. *(Bunny
+docs, API spec and CLI source at v0.25.0, read 2026-12-23. **No deploy with a scoped
+key has been run yet.**)*
+
+**What `bunny sites deploy` needs:** `StorageZone.Update` on the site's storage zone
+and `PullZone.Update` on its pull zone, nothing else. The deploy reads and updates the
+storage zone (404 settings), reads the pull zone, writes its edge rules and purges it.
+`Update` also covers the read and purge calls. Files go to the storage host with the
+zone password, which the CLI takes from the storage zone's API record. To be confirmed
+by the first run: that this record still carries the password for a scoped key.
+
+> [!IMPORTANT]
+> **With a key limited to selected zones, pass `--site` the storage zone ID, not the
+> site name.** The CLI resolves a name by *listing* storage zones, and listing works
+> only for a key that covers all resources of the product. A numeric ID is fetched
+> directly. Both IDs are in the output of `bunny sites create` and
+> `bunny sites list --output json` (`storageZoneId`, `pullZoneId`).
+
+- **Keys cannot be edited.** To change one, create a new key and delete the old one.
+  The dashboard's **Clone** copies permissions and resources under a new name and
+  expiry. The key itself is shown once.
+- **Every key should expire, so every deploy key will one day stop a pipeline.** The
+  dashboard offers 30 days, 90 days, 1 year or a custom date; the API creates a key that
+  never expires when `Expiry` is left out. Bunny e-mails before and at expiry, so
+  check that the account's mailbox is read.
+- **A dashboard preset covers all resources** until each product is switched to
+  **Selected**. There is one for deploying a static site from CI. **Selected with an
+  empty list also means all resources** in the dashboard.
+- **Creating a resource needs the whole product** (`*`), so `sites create` stays with
+  the account key.
+- **Leave Allowed IPs empty for hosted CI runners**, whose addresses change. Use it for
+  a self-hosted runner with a fixed address.
+- **Errors:** `401` means the key is unknown, expired or deleted, or the endpoint takes
+  no scoped keys at all. `403` with `scopedApiKey.forbidden` means a missing
+  permission, resource or IP address. An endpoint that accepts scoped keys lists the
+  permission in its API reference page.
+- **Pass the key as `BUNNYNET_API_KEY`, not through `bunny login --api-key`.** The login
+  checks the key against `/user`, which is not documented as accepting scoped keys, and
+  rejects the key on a `401`. `bunny whoami` may fail for the same reason, which says
+  nothing about whether the key can deploy.
+- **A read-only key for an agent is not harmless with `StorageZone.Read`:** the storage
+  zone record has a field for the zone's read-write password. Until someone has
+  checked that a scoped key gets it blank, give an agent `PullZone.Read` and
+  `DnsZone.Read` only.
+- **Managing scoped keys takes the account key** (`/apikey/scoped`). Team members can
+  create keys for the products their own team permissions cover, so a colleague needs
+  no access to the account key.
 
 Never hand the key to a third-party MCP server or paste it into a transcript.
 There is no official Bunny MCP server; community ones exist and want this key.
@@ -725,12 +769,13 @@ hostname, billed per request and CPU time, with env vars and secrets read via
 server — a contact-form relay is the typical case. The Edge Script facts and their
 sources are held by the skill that builds such an endpoint, not here.
 
-One credential fact belongs here, because it is the exception to the
-**Credentials** section: an Edge Script has a **deploy key** scoped to that one
+One credential fact belongs here: an Edge Script has a **deploy key** scoped to that one
 script (dashboard → script → Deployments → Settings), which
-`BunnyWay/actions/deploy-script` sends as a `DeploymentKey` header. It is the only
-Bunny credential found so far that is narrower than the whole account. *(Read from
-the action source at `deploy-script_0.5.1`, 2026-10-23; not yet exercised.)*
+`BunnyWay/actions/deploy-script` sends as a `DeploymentKey` header. It can
+publish that script and nothing else. A scoped API key with `EdgeScript.Update` also
+reaches the script's secrets and variables. It never expires,
+unlike a scoped API key. *(Read from the action source at `deploy-script_0.5.1`,
+2026-10-23; not yet exercised.)*
 
 > [!WARNING]
 > **`BunnyWay/actions/deploy-site` defaults to CLI `0.19`.** The default is the
@@ -758,7 +803,7 @@ the action source at `deploy-script_0.5.1`, 2026-10-23; not yet exercised.)*
 | `sites list` returns `[]` / `No site found` although sites exist | Router-era sites (state v1) are invisible to CLI ≥ 0.16 ([#275](https://github.com/BunnyWay/cli/issues/275)) | Confirm with `npx --silent -y @bunny.net/cli@0.15.1 sites list`, then `bunny sites migrate <storage-zone-id>` and raise the CI pin |
 | `sites deploy` dies with `panic(main thread): Floating point error`, then "illegal instruction; this CPU is not supported" | The blob upload path (cli#270) crashes the Bun 1.3.11 embedded in 0.20.3 and 0.21.0 — not the CPU ([cli#276](https://github.com/BunnyWay/cli/issues/276)) | Pin `0.21.1` or later. Nothing was published; re-run |
 | `sites migrate <name>` → `No storage zone found` | It resolves only storage zone names and IDs, despite its help text | Pass the storage zone ID (`storageZoneId` from the 0.15.1 listing) |
-| `npm install -g @bunny.net/cli` succeeds, then `bunny` dies with `spawnSync …/bunny ENOENT` | Alpine/musl: the CLI ships prebuilt **glibc** binaries and publishes no musl build | Run it on a glibc image (`node:22`, not `node:22-alpine`) |
+| `npm install -g @bunny.net/cli` succeeds, then `bunny` dies with `spawnSync …/bunny ENOENT` | Alpine/musl with a CLI older than 0.25.0, which ships **glibc** binaries only | Run it on a glibc image (`node:22`, not `node:22-alpine`) |
 
 ## Measured in CI (one project)
 
@@ -813,6 +858,9 @@ proven general. All of it ran on
 
 ## Unverified — resolve while exercising
 
+- A deploy with a scoped API key: that the two `Update` permissions on selected zones
+  are enough, that `--site <storage-zone-id>` avoids every list call, and that the
+  storage zone record still carries the password.
 - Whether a second site is a workable preview substitute in practice. The
   `deploy:preview` job has **never run**; the one exercised project chose no
   preview site.

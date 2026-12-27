@@ -116,6 +116,7 @@ implementation.
 | --- | --- |
 | Entry point is `BunnySDK.net.http.serve(handler)`; the handler gets a standard `Request` and returns a `Response` | Bunny docs, standalone overview |
 | Env vars and secrets are both read with `process.env.X` (`node:process`) or `Deno.env.get("X")`; they share one namespace; a **secret cannot be read back** once saved | Bunny docs |
+| `request.bunny.clientIp` is the visitor IP, or `null` when unknown; documented for standalone scripts since 2026-12-08 | Bunny docs, `request.bunny` |
 | `X-Real-IP` is the visitor IP; a visitor-sent `X-Real-IP` / `X-Forwarded-For` is replaced | Bunny docs, request headers to origin — documented for origin pulls; *unverified* that a standalone script sees the same header |
 | Limits: 30 s CPU per request, 128 MB, 50 subrequests, 10 MB script, 500 ms startup | Bunny docs, limits |
 | Price: $0.20 per million requests + $0.02 per 1000 s CPU; minimum $0.22/month once used | Bunny docs, pricing |
@@ -123,16 +124,17 @@ implementation.
 | That action accepts a **deploy key** (`DeploymentKey` header) scoped to one script, an account API key, or GitHub OIDC | Same source |
 | A standalone script gets its own pull zone and `*.b-cdn.net` hostname from `bunny scripts create` | `bunny-cli` agent skill, `scripts.md` |
 
-The deploy key is the reason this skill's CI uses it rather than
-`BUNNYNET_API_KEY`: it is the one Bunny credential narrower than the whole
-account (see **Credentials** in `bunny-knowledge`).
+This skill's CI uses the deploy key rather than an API key because it can publish this
+one script and nothing else. A scoped API key can be limited to the script too, but
+`EdgeScript.Update` also reaches the script's secrets, and it expires (see
+**Credentials** in `bunny-knowledge`).
 
 ---
 
 ## Prerequisites
 
 - [ ] The **Bunny account that owns the site** — one account per customer, never a
-      shared one, since the API key is account-wide. `bunny login` against it;
+      shared one, since the key of `bunny login` is account-wide. `bunny login` against it;
       `bunny whoami` confirms which account is active
 - [ ] A **mail-provider account** for the site's owner (a Lettermint team by
       default), with the sending domain addable to its DNS. Same reasoning: the
@@ -404,6 +406,6 @@ correct each one on first contact.
 | Workflow green, relay still old | Deployed with `--skip-publish`, or a different script ID | Check `bunny scripts deployments list <id>` |
 | Workflow fails on the placeholder check | `ORIGINS` / `FROM` still `example.com` | Fill Phase 0 values into the config block |
 | Rate limit never triggers | Requests spread across isolates and PoPs | Expected — that is what the Shield rule is for |
-| Rate limit counts everyone as one client | `X-Real-IP` absent for standalone scripts (unverified) | Log `request.headers` names once, find the IP header, fix the template |
+| Rate limit counts everyone as one client | `X-Real-IP` absent for standalone scripts (unverified) | Read the address from `request.bunny?.clientIp` first in the template, with the header as fallback |
 | Preflight answer cached with the wrong origin | A cache rule on the script's pull zone overriding `no-store` | Leave the relay's pull zone with no cache overrides |
 | Mail "delivered" but not in the inbox | Recipient-side filtering | `transactional-email-knowledge` → *Deliverability* |

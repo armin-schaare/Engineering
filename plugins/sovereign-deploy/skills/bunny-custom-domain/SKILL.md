@@ -59,7 +59,9 @@ Certificates are managed: Bunny provisions and renews Let's Encrypt for
 attached hostnames. The CLI verifies a certificate actually landed on the exact
 hostname before forcing HTTPS, and probes over TLS afterwards, so a mismatched
 certificate (one shadowed by another zone's wildcard, say) warns rather than
-reporting a broken URL as success.
+reporting a broken URL as success. A certificate **uploaded by hand** is different:
+Bunny asks customers to check those against Chrome's certificate rules that start on
+2027-03-15, while managed ones need nothing. *(Bunny newsletter, 2026-12-22.)*
 
 **Preview sites should not get the production domain.** Since deploying is
 publishing, a review environment is a separate site; giving it a public
@@ -72,7 +74,9 @@ hostname is how it stops being a review environment.
 - [ ] A site already deployed and serving on its `*.b-cdn.net` hostname —
       run `bunny-deployment` first
 - [ ] Control of the domain's DNS, or the domain hosted on Bunny DNS
-- [ ] `bunny` CLI authenticated (`bunny whoami`)
+- [ ] `bunny` CLI authenticated with the account's own login (`bunny whoami`). The
+      scoped deploy key in CI is not meant for this: attaching a domain is done once,
+      by a person
 - [ ] On Windows: prefix each call as `MSYS_NO_PATHCONV=1 bunny api …` — do
       **not** `export` it, which breaks `jq` and other tools that need MSYS
       path translation

@@ -34,12 +34,16 @@
 # List names and purposes only — never the values (site name, pull zone ID,
 # zone name). They live in GitLab's CI/CD settings; a copy here is not kept in
 # sync and has already drifted to a wrong pull zone ID on one project.
-#   BUNNYNET_API_KEY             masked + protected
-#   BUNNY_SITE_LIVE
+#   BUNNYNET_API_KEY             masked + protected; scoped API key with
+#                                StorageZone.Update and PullZone.Update on this
+#                                project's zones (skill, Phase 4a); it EXPIRES
+#   BUNNY_STORAGE_ZONE_ID_LIVE   identifies the site; the ID, not the name, because
+#                                a key limited to selected zones cannot look a
+#                                name up
 #   BUNNY_PULLZONE_ID_LIVE
 #
 # Preview only — two more:
-#   BUNNY_SITE_PREVIEW
+#   BUNNY_STORAGE_ZONE_ID_PREVIEW
 #   BUNNY_PULLZONE_ID_PREVIEW
 #
 # No storage zone password: the custom 404 is the build's own root 404.html,
@@ -85,8 +89,8 @@ build:
 
 .deploy: &deploy
   stage: deploy
-  # NOT node:22-alpine. The bunny CLI ships prebuilt glibc binaries and
-  # publishes no musl build, so on Alpine it installs cleanly and then dies
+  # NOT node:22-alpine. Before 0.25.0 the bunny CLI ships prebuilt glibc
+  # binaries and no musl build, so on Alpine it installs cleanly and then dies
   # with `Failed to execute bunny binary: spawnSync .../bunny ENOENT` — a
   # missing ELF interpreter, not a missing file.
   image: node:22
@@ -116,7 +120,7 @@ build:
     #    deploy; rollbacks bring their own deploy's page back with them.
     - |
       bunny sites deploy "./$OUTPUT_DIR" \
-        --site "$BUNNY_SITE" --no-link --output json | tee deploy.json
+        --site "$BUNNY_STORAGE_ZONE_ID" --no-link --output json | tee deploy.json
     - test "$(jq -r .live deploy.json)" = "true"
 
     # 2. Purge. Belt and braces: since 0.16 `sites deploy` purges twice itself
@@ -155,7 +159,7 @@ deploy:live:
     # The full hostname from `sites create`, e.g. sites-<name>-<suffix>.b-cdn.net
     url: https://<live-hostname>
   variables:
-    BUNNY_SITE: $BUNNY_SITE_LIVE
+    BUNNY_STORAGE_ZONE_ID: $BUNNY_STORAGE_ZONE_ID_LIVE
     BUNNY_PULLZONE_ID: $BUNNY_PULLZONE_ID_LIVE
 
 deploy:preview:
@@ -168,7 +172,7 @@ deploy:preview:
     name: preview
     url: https://<preview-hostname>
   variables:
-    BUNNY_SITE: $BUNNY_SITE_PREVIEW
+    BUNNY_STORAGE_ZONE_ID: $BUNNY_STORAGE_ZONE_ID_PREVIEW
     BUNNY_PULLZONE_ID: $BUNNY_PULLZONE_ID_PREVIEW
   # The noindex edge rule is provisioning, not per-deploy — but verify it is
   # still in force, since losing it silently exposes the preview to indexing.

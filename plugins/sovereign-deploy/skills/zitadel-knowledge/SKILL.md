@@ -8,7 +8,8 @@ description: >-
   instance-wide configuration — self-registration, Login V2 texts, the SMTP provider, identity
   mail texts, branding — with the traps behind each (draft vs. active branding, 400 on an
   update that changes nothing, relay "Delivered" that never arrived, sender and link on
-  different domains). Ships the operator-neutral text templates. Not invoked directly.
+  different domains, security defaults an existing instance keeps unsafe). Ships the
+  operator-neutral text templates. Not invoked directly.
 user-invocable: false
 metadata:
   requires: >-
@@ -99,6 +100,11 @@ against later upstream fixes. The MCP tools handle both; a hand-rolled script ha
   aligning them takes a custom domain on the sender's registrable domain (see *Where things
   live*). Asset URLs are built from the request's origin, so check a triggered mail after a
   domain switch.
+- **An existing instance keeps unsafe security defaults.** ZITADEL made organization domain
+  verification default to on and public organization registration default to off for *new*
+  instances only; an older instance stays open to both until an administrator changes them in
+  the Console. The MCP can neither read nor write them. See
+  [`references/instance-hardening.md`](references/instance-hardening.md).
 - **The MCP allows 10 writes per minute** (60 reads). A refused call reports `Rate limit
   exceeded` and writes nothing; rerun only the refused calls after a minute.
 
@@ -171,6 +177,7 @@ no tool sends that one.
 | File | Covers |
 | --- | --- |
 | [`references/self-registration.md`](references/self-registration.md) | The org login policy's `allowRegister`, which invitation flows need — MCP, Management API and Console |
+| [`references/instance-hardening.md`](references/instance-hardening.md) | The two instance security defaults an existing instance keeps unsafe — organization domain verification, public organization registration — with Console deep links and the checks for earlier abuse; the MCP reaches neither |
 | [`references/login-texts.md`](references/login-texts.md) | Login V2 hosted-login texts: misleading error messages, the operator's account name, the Settings v2 translation API |
 | [`references/smtp.md`](references/smtp.md) | The instance SMTP provider: MCP tools, credentials by profile, the real test mail, the stuck-projection bug |
 | [`references/message-texts.md`](references/message-texts.md) | The identity mail texts: why the defaults get quarantined, what to write instead |

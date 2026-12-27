@@ -747,7 +747,7 @@
         },
         "plugins/sovereign-deploy/README.md": {
           "ownership": "owned",
-          "sha256": "6eca78749d5f674c8bc8b01f6bc9dd8b742d2b941fa62f682cf42afdb520af27"
+          "sha256": "341f09afc4fd04d396bfda8f242ab64292c5b0bd88e6cbb835c9009be3ecb965"
         },
         "plugins/sovereign-deploy/connectors/zitadel-mcp.env": {
           "ownership": "owned",
@@ -755,7 +755,7 @@
         },
         "plugins/sovereign-deploy/skills/bunny-contact-relay/SKILL.md": {
           "ownership": "owned",
-          "sha256": "d7c652cdf2f68f22bfc9d9d83b76a44691291bd51f6ff93c426c4573f8bd98c5"
+          "sha256": "8dd18b4350d6dd4988c9b0ca6dd2d5478500bdfc5dd69c75bfbec3f8c69f811a"
         },
         "plugins/sovereign-deploy/skills/bunny-contact-relay/templates/contact-relay.ts": {
           "ownership": "owned",
@@ -767,23 +767,23 @@
         },
         "plugins/sovereign-deploy/skills/bunny-custom-domain/SKILL.md": {
           "ownership": "owned",
-          "sha256": "ed5eb7b581aa51e3aca3b3f9d9b2067b96add2b492a262bc592fadb733c0dfd4"
+          "sha256": "fcdb4644628e58e890237d8e2e9b1343093eae4fc0f862cdccfcaec8ecfa164a"
         },
         "plugins/sovereign-deploy/skills/bunny-deployment/SKILL.md": {
           "ownership": "owned",
-          "sha256": "55c0855d4bc669ee4112de43e1c8b0f1384bf4434dd6713587604e5628def672"
+          "sha256": "e0e29fb6e5f15564ba44c41a965311b3377df1ca49373e8bfaa7960d31b42560"
         },
         "plugins/sovereign-deploy/skills/bunny-deployment/templates/.gitlab-ci.yml": {
           "ownership": "owned",
-          "sha256": "68dfdd415afa443962536ea1933bd3471466a2108def34eef7ab8175963b0e4a"
+          "sha256": "6232c15595fd6407238e64619a9ecb54e9351f2594524c5561f60b82ca0d3484"
         },
         "plugins/sovereign-deploy/skills/bunny-deployment/templates/bunny-sites.yml": {
           "ownership": "owned",
-          "sha256": "6a2349eab5db4181049bb7b01c67568b9e4c456ffa369e99420e3a48bdfe5601"
+          "sha256": "d3c8028945cadeb73abefbd2b7f7e488b240b23f5e0e8ce4e73acd90d5bb1936"
         },
         "plugins/sovereign-deploy/skills/bunny-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "4c4c71b40e9216d9dc5c76fc61329dfcfbbcff416bf8287af1f86478150a4214"
+          "sha256": "4836e9bd09230b575be244f4cab03f16c5e561cff9d4c3d0fe578d07abbf3666"
         },
         "plugins/sovereign-deploy/skills/cloud-foundry-custom-domain/SKILL.md": {
           "ownership": "owned",
@@ -979,7 +979,7 @@
         },
         "plugins/sovereign-deploy/skills/zitadel-instance-sync/SKILL.md": {
           "ownership": "owned",
-          "sha256": "7e34e746ed81948af66e1dee76de20b27b8e7266aa2384a5753f8961795c1e57"
+          "sha256": "5dba281f15ac092ce69d81b1af476bfdc0729906bf579f006c52c7237c55b557"
         },
         "plugins/sovereign-deploy/skills/zitadel-instance-sync/templates/instances.json": {
           "ownership": "owned",
@@ -987,11 +987,15 @@
         },
         "plugins/sovereign-deploy/skills/zitadel-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "7a63900f0991fc0473775d0a63420d9620742c9963106924bc46818ed2087dc7"
+          "sha256": "8958e031028daf216c97ceac88c5e069f7433bd5df478285957b80e9cb66534e"
         },
         "plugins/sovereign-deploy/skills/zitadel-knowledge/references/branding.md": {
           "ownership": "owned",
           "sha256": "ca8b0a47a06b258176b8b8e67fcf2c279b37a7f9c127bc3b797f9d16a17aba42"
+        },
+        "plugins/sovereign-deploy/skills/zitadel-knowledge/references/instance-hardening.md": {
+          "ownership": "owned",
+          "sha256": "585341ae7a952c3985d64b4a7020b682cf7fab674dd402e3f9bcb6914319c179"
         },
         "plugins/sovereign-deploy/skills/zitadel-knowledge/references/login-texts.md": {
           "ownership": "owned",
@@ -1003,7 +1007,7 @@
         },
         "plugins/sovereign-deploy/skills/zitadel-knowledge/references/self-registration.md": {
           "ownership": "owned",
-          "sha256": "dc89b8325cf61cd70134f59ef6d0afaabd0d91eae9c942d17c96339f71f57584"
+          "sha256": "52cf00422b8d8a9ab2a2ff7efc0a234bf2e82792b90ed419c9503cfde6d7fcad"
         },
         "plugins/sovereign-deploy/skills/zitadel-knowledge/references/smtp.md": {
           "ownership": "owned",
@@ -1046,7 +1050,7 @@
           "sha256": "9ccd1752ba4a634f962d824284b19494a693f687b155f3029aa4175f5bd1a559"
         }
       },
-      "lock-digest": "sha256:9397f57b73c4f693eaafc69f8e304455b6308d4fe41550aeb90e78bd11facfaa",
+      "lock-digest": "sha256:bb459a3d6aa965f8443f1021338f332b957d9c253b11bef82ea27a591699d981",
       "plugins": [
         "agentic-dev",
         "aws-deploy",
@@ -1057,7 +1061,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@2fe021974d66161e8915fed804a339cdd1dbdea3"
+      "source": "dev-catalysts@053e78f8cbcce01a9c669eb86806281e36f53854"
     }
   }
 }

@@ -89,6 +89,12 @@ Instance order in the file is application order: put preview first.
 3. A **new instance** needs its manual bootstrap before any of this works: created in the Customer
    Portal, `svc-zitadel-mcp` with Org Owner **and** IAM_OWNER, its secrets file
    (`zitadel-knowledge`, *The ZITADEL MCP*). The MCP cannot create the identity it signs in with.
+4. The two instance security defaults — organization domain verification on, public organization
+   registration off — are **outside the sync**: the MCP reads neither, so the diff of step 2
+   cannot show them, and an instance that is otherwise in step may still have both unsafe. Ask
+   the user whether each instance in the file has been checked; hand over the Console check of
+   `zitadel-knowledge`'s `references/instance-hardening.md` for a new instance and for any that
+   has not.
 
 ### Step 2 — Read every instance and build the diff
 
@@ -152,6 +158,8 @@ Finish preview completely, including step 5, before touching live.
    the instance's login, and confirm the verification mail arrives with the operator's texts, its
    button and logo on the instance's own domain, and the login shows the logo on the login-name
    page as well as after it.
+4. Hand over the security-defaults check of step 1.4 for every instance not yet confirmed, and
+   report it as open, not as passed, until the user confirms it.
 
 ---
 
@@ -160,7 +168,8 @@ Finish preview completely, including step 5, before touching live.
 - Per instance: the diff before, what was written, and the diff after (empty), each table headed
   by the instance name and host.
 - Drift found and deliberately left alone.
-- Ids that consumers need (new project ids) and checks left to the user.
+- Ids that consumers need (new project ids) and checks left to the user, the security defaults
+  of step 1.4 among them.
 
 ## Loop Exit Conditions
 
