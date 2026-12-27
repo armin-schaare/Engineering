@@ -60,9 +60,11 @@ Read, skipping what does not exist:
 - `pytest.ini`, `setup.cfg`, `setup.py`, `tox.ini`, `requirements*.txt`,
   `.python-version`
 - the tree two levels deep, the package under `src/`, and `tests/`
-- `.pre-commit-config.yaml`, and the first lines of `.git/hooks/pre-commit`,
-  which belong to this checkout and not to the repository: report what they
-  show as a local observation, and a missing shim as hooks never installed here
+- `.pre-commit-config.yaml`, and the first lines of `.git/hooks/pre-commit` plus
+  `git config --get-regexp '^hook\.'` (where prek 0.6 and later registers its hook
+  instead of writing that file), which belong to this checkout and not to the
+  repository: report what they show as a local observation, and hooks as never
+  installed here only when both are missing
 - `.github/workflows/*.yml` (or `.gitlab-ci.yml`)
 - `.gitignore`, `.gitattributes`, `LICENSE`, and `git ls-files` for files the
   baseline ignores but the project tracks (`.coverage`, `.env`,

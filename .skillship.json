@@ -591,7 +591,7 @@
         },
         "plugins/python-dev/skills/python-project-audit/SKILL.md": {
           "ownership": "owned",
-          "sha256": "46af25c2b5411ca6c795304ed05fd7e9ba04a69785c6fb56d167dbdc64bfeea0"
+          "sha256": "c6c5a08d53cf6ce1e13c6f7b6f9ad73165ed713dd2733fb141258acd45e34be7"
         },
         "plugins/python-dev/skills/python-project-knowledge/SKILL.md": {
           "ownership": "owned",
@@ -1061,7 +1061,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@053e78f8cbcce01a9c669eb86806281e36f53854"
+      "source": "dev-catalysts@7b7ba48959c5243148a4bd971a2d7fa8dcb6467a"
     }
   }
 }
