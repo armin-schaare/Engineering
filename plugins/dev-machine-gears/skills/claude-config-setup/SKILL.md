@@ -58,8 +58,11 @@ this skill's.
 python <skill-dir>/scripts/claude-config.py capture --checkout <checkout>
 ```
 
-It adds what is missing and overwrites nothing. A `DECIDE` line is a value on which this
-computer and the checkout disagree. Ask about all of them at once; the checkout's value wins on
+It adds what is missing and overwrites nothing. A `DECIDE` line names a value on which this
+computer and the checkout disagree, or a file held back because something in it looks like a
+credential. For the first kind, compare the two values yourself unless the name suggests a
+secret. For the second, copy the file by hand without the credential, which stays in the
+computer's own file. Ask about all of them at once; the checkout's value wins on
 the next apply, so a value meant for this computer alone goes into
 `user-settings/machines/<hostname>.json`. Then finish by hand what needs judgment:
 
@@ -76,7 +79,8 @@ the next apply, so a value meant for this computer alone goes into
   front matter you write there as JSON. Move keys that hold everywhere into
   `plugin-settings/<plugin>.json`, and delete from the computer's file every key whose
   value equals the shared one.
-- **Not taken:** names the script left out. Permission rules, hooks and `env` stay on the
+- **Not taken:** names the script left out. A marketplace marked as possibly holding a
+  credential (a token in its URL, a `headers` map) stays on the computer as well. Permission rules, hooks and `env` stay on the
   computer; offer to add another key only when its value is neither secret nor local.
 
 Before the first commit, scan the checkout for credentials, and read what is about to be

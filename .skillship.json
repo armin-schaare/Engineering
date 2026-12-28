@@ -363,11 +363,11 @@
         },
         "plugins/dev-machine-gears/skills/claude-config-setup/SKILL.md": {
           "ownership": "owned",
-          "sha256": "89ab1956309d7153ddc60e7fbdf34a24d6855ca588c75185e93973207d395034"
+          "sha256": "a1f00d91512db55e90387bfebc0d64fd971a9bf8d965bda811dd15427d5428c1"
         },
         "plugins/dev-machine-gears/skills/claude-config-setup/scripts/claude-config.py": {
           "ownership": "owned",
-          "sha256": "e98c7cc16e685921ef2f191b860bd75a108b5a70614194cea499c8bd02e3a032"
+          "sha256": "ebfc5b17a1ee6b8b5327fac3aaa9f66654e6920cf6d864b95812efa91b5b7665"
         },
         "plugins/dev-machine-gears/skills/claude-config-setup/templates/chezmoi.toml.tmpl": {
           "ownership": "owned",
@@ -1089,7 +1089,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@bd32973b68817899c1d28ea2b24c3860cfb5392b"
+      "source": "dev-catalysts@b64f8eace9f8aa32eb23fad20adf0bfbd927ad00"
     }
   }
 }

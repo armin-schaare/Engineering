@@ -8,7 +8,8 @@
                                        ~/.claude's managed files and apply them
 
 Settings values that may be secret or machine-made (env, hooks, permission rules, unknown
-keys) are never copied; only their names are printed. Needs chezmoi for all but survey.
+keys) are never copied; only their names are printed. Nor is a marketplace, a plugin settings
+file, CLAUDE.md or a user-data file in which something looks like a credential. Needs chezmoi for all but survey.
 Exit status: 0 = done, 1 = something needs a decision first, 2 = usage or tool error.
 """
 
@@ -18,6 +19,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -37,6 +39,13 @@ WORKSTATION = (
     "model", "plansDirectory", "remoteControlAtStartup", "inputNeededNotifEnabled",
     "agentPushNotifEnabled", "enabledPlugins",
 )
+SECRET_KEY = re.compile(
+    r"token|secret|passw|passphrase|credential|bearer|cookie|headers|auth(?!or)|(?:api|private|access|signing)[_-]?key|^key$", re.I)
+SECRET_VALUE = re.compile(
+    r"://(?!git@)[^/\s\"'<>@]+@"  # user or token in a URL; git@ is the plain SSH form
+    r"|[?&][\w-]*(?:token|key|secret|sig|signature|password)=[^&\s]"
+    r"|\b(?:gh[a-z]_|github_pat_|gl[a-z]{2,6}-|sk-|xox[a-z]-|AKIA)[\w-]{12,}"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY", re.I)
 CLOUD_FLAG = '{{- $cloud := eq (env "CLAUDE_CODE_REMOTE") "true" -}}\n'
 
 
@@ -51,6 +60,19 @@ def write(path: Path, content: str) -> None:
 
 def load(path: Path) -> dict:
     return json.loads(text(path) or "{}") if path.exists() else {}
+
+
+def suspects(value: object, name: str = "") -> list[str]:
+    """Names, never values, of the entries that may hold a credential."""
+    if isinstance(value, dict):
+        found = []
+        for key, sub in value.items():
+            path = f"{name}.{key}" if name else str(key)
+            found += [path] if SECRET_KEY.search(str(key)) and sub else suspects(sub, path)
+        return found
+    if isinstance(value, list):
+        return sorted({n for sub in value for n in suspects(sub, name)})
+    return [name] if isinstance(value, str) and SECRET_VALUE.search(value) else []
 
 
 def chezmoi() -> str:
@@ -82,13 +104,17 @@ def split(settings: dict) -> tuple[dict, dict, dict, list[str]]:
     dirs = settings.get("permissions", {}).get("additionalDirectories")
     if dirs:
         machine["permissions"] = {"additionalDirectories": dirs}
+    held = []
     for name, entry in settings.get("extraKnownMarketplaces", {}).items():
+        if suspects(entry):
+            held.append(f"extraKnownMarketplaces.{name} (may hold a credential)")
+            continue
         layer = machine if is_local(entry) else work
         layer.setdefault("extraKnownMarketplaces", {})[name] = entry
     left = [k for k in settings if k not in (*COMMON, *WORKSTATION, "permissions", "extraKnownMarketplaces")]
     left += [f"permissions.{k}" for k in settings.get("permissions", {}) if k != "additionalDirectories"]
     left += [f"env.{k}" for k in settings.get("env", {}) if k != "CLAUDE_CONFIG_CHECKOUT"]
-    return common, work, machine, sorted(k for k in left if k != "env")
+    return common, work, machine, sorted([k for k in left if k != "env"] + held)
 
 
 def add_missing(layer: dict, new: dict, where: str, conflicts: list[str]) -> bool:
@@ -104,9 +130,9 @@ def add_missing(layer: dict, new: dict, where: str, conflicts: list[str]) -> boo
                     layer[key][sub] = v
                     changed = True
                 elif layer[key][sub] != v:
-                    conflicts.append(f"{where}: {key}.{sub}: checkout {layer[key][sub]!r}, this computer {v!r}")
+                    conflicts.append(f"{where}: {key}.{sub} differs from this computer's")
         elif layer[key] != value:
-            conflicts.append(f"{where}: {key}: checkout {layer[key]!r}, this computer {value!r}")
+            conflicts.append(f"{where}: {key} differs from this computer's")
     return changed
 
 
@@ -187,19 +213,31 @@ def capture(checkout: Path) -> int:
         rules = text(CLAUDE / "CLAUDE.md")
         if fresh and "{{" in rules:
             conflicts.append("CLAUDE.md contains '{{': write user-home/private_dot_claude/CLAUDE.md.tmpl by hand, escaping it")
+        elif fresh and SECRET_VALUE.search(rules):
+            conflicts.append("CLAUDE.md may hold a credential: not copied")
         elif fresh:
             put("user-home/private_dot_claude/CLAUDE.md.tmpl", CLOUD_FLAG + rules)
     for path in plugin_files():
         name = path.name.split(".local.")[0] + ".json"
         if path.suffix == ".json":
-            if load(checkout / "plugin-settings" / name) != load(path):
+            values = load(path)
+            shared, own = load(checkout / "plugin-settings" / name), checkout / "plugin-settings" / host / name
+            if shared == values or own.exists():
+                continue
+            if found := suspects(values):
+                conflicts.append(f"{path.name}: not copied, may hold a credential: {', '.join(found)}")
+            else:
                 put(f"plugin-settings/{host}/{name}", text(path))
         elif not (checkout / "plugin-settings" / host / name).exists():
             conflicts.append(f"{path.name}: write its keys as JSON to plugin-settings/{host}/{name}")
 
     missing, differ = compare_data(checkout)
     for name in missing:
-        put(f"user-data/{name.as_posix()}", text(CLAUDE / "user-data" / name))
+        content = text(CLAUDE / "user-data" / name)
+        if SECRET_VALUE.search(content):
+            conflicts.append(f"user-data/{name.as_posix()}: not copied, may hold a credential")
+        else:
+            put(f"user-data/{name.as_posix()}", content)
     conflicts += [f"user-data/{n.as_posix()}: this computer's copy differs from the checkout's" for n in differ]
 
     for rel in wrote:
