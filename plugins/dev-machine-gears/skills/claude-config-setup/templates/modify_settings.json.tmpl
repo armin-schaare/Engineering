@@ -1,0 +1,34 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Merges user-settings/*.json into the existing settings.json. Maps merge one level deep, lists are
+       united, anything else is replaced; keys no layer names stay as they are. Not sprig's
+       mergeOverwrite: that skips "" and false, which are the attribution values. */ -}}
+{{- $root := dir .chezmoi.sourceDir -}}
+{{- $cloud := eq (env "CLAUDE_CODE_REMOTE") "true" -}}
+{{- $text := .chezmoi.stdin | trim | default "{}" -}}
+{{- $before := $text | fromJson | toJson -}}
+{{- $s := $text | fromJson -}}
+{{- $files := list "common.json" (ternary "cloud.json" "workstation.json" $cloud) -}}
+{{- if not $cloud -}}{{- $files = append $files (printf "machines/%s.json" .chezmoi.hostname) -}}{{- end -}}
+{{- $layers := list -}}
+{{- range $files -}}
+{{-   $path := joinPath $root "user-settings" . -}}
+{{-   if stat $path -}}{{- $layers = append $layers (include $path | fromJson) -}}{{- end -}}
+{{- end -}}
+{{- $layers = append $layers (dict "env" (dict "CLAUDE_CONFIG_CHECKOUT" $root)) -}}
+{{- range $layer := $layers -}}
+{{-   range $k, $v := $layer -}}
+{{-     if and (kindIs "map" $v) (kindIs "map" (get $s $k)) -}}
+{{-       range $k2, $v2 := $v -}}
+{{-         $old := get (get $s $k) $k2 -}}
+{{-         if and (kindIs "slice" $v2) (kindIs "slice" $old) -}}
+{{-           $s = setValueAtPath (list $k $k2) (concat $old $v2 | uniq) $s -}}
+{{-         else -}}
+{{-           $s = setValueAtPath (list $k $k2) $v2 $s -}}
+{{-         end -}}
+{{-       end -}}
+{{-     else -}}
+{{-       $s = setValueAtPath (list $k) $v $s -}}
+{{-     end -}}
+{{-   end -}}
+{{- end -}}
+{{- if eq $before ($s | toJson) -}}{{- .chezmoi.stdin -}}{{- else -}}{{- $s | toPrettyJson -}}{{- end -}}

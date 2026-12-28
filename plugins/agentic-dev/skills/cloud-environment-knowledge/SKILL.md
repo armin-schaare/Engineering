@@ -277,7 +277,9 @@ Fallback when an account plugin does not load in full: have the setup script pla
 plugin directories on disk and set `CLAUDE_CODE_PLUGIN_DIRS` (colon-separated paths) in
 Environment variables — plugins loaded that way count as `@inline`. A private repository
 then needs a read-only token at setup time, which can only be an environment variable
-(network secrets are not attached to setup-script requests).
+(network secrets are not attached to setup-script requests). Simpler where it suffices: attach
+the plugin repository to the session and have it read the skill files from the clone
+(*Attaching a repository*).
 
 ## Personal customizations
 
@@ -405,6 +407,47 @@ plugins.
 | Trailers present although the settings file has the keys | User settings written into the VM are not honored | Commit `attribution` to the repository's `.claude/settings.json`; record the result in the repository `CLAUDE.md` |
 | Skills present, a plugin's hooks or agents missing | Account plugins load only partly | `CLAUDE_CODE_PLUGIN_DIRS` fallback (*Plugins*) |
 | Personal settings missing in one environment | They sit on another environment | Repeat the steps for this environment — environments do not inherit |
+
+### Attaching a repository
+
+**A private GitHub repository a session needs besides its own is attached, not cloned with a
+token.** The session then has several repositories: each is cloned at the start, and the GitHub
+proxy serves git and API requests for all of them, so no credential enters the environment.
+
+| Started from | How to attach |
+| --- | --- |
+| claude.ai/code, Desktop **Code** tab | Select it in the **Repo** selector before sending the first message (that the selector takes several is unverified; the docs only say that sessions with several repositories exist) |
+| A scheduled task | List each one among the task's repositories; every run clones them |
+| A project thread | Added in the project's settings, or by the thread itself when its task needs one |
+| `claude --cloud` | Not possible: one repository per session |
+
+What it does not do, where a read-only token as an environment variable stays the route:
+
+- **Nothing is attached while the setup script runs**, so a file the environment build needs
+  cannot come from there.
+- **It is not read-only.** The proxy lets the session push branches to every attached
+  repository; protect the default branch where that matters.
+- **It covers GitHub only.** A GitLab dependency goes on the token (*Dependency credentials*).
+- A session with several repositories does not run their SessionStart hooks, so the prompt or
+  `CLAUDE.md` has to name the first command.
+
+### Settings from a `claude-config` repository
+
+A user who keeps settings in a private `claude-config` repository
+(`claude-plugin-knowledge`, *Where skills keep the user's data*) brings them into a cloud
+session in two parts, because a setup script runs before any repository is cloned:
+
+1. **Setup script:** set `INSTALL_CHEZMOI=true` in the personal fragment, which installs
+   [chezmoi](https://chezmoi.io), the tool that merges the repository's settings into
+   `~/.claude`. Keep the fragment's attribution block and `CLAUDE.md`: they are in place
+   before Claude Code starts, which nothing applied later can promise.
+2. **Session:** attach the repository (above) beside the ones to work on, and begin with
+   `chezmoi init --apply --source <checkout>`. Skills find the checkout among the session's
+   working directories and read `user-data/` and `plugin-settings/` from it.
+
+Sessions read the repository and propose changes to it; they do not push to it. *Written
+2026-12-28, not yet run in a cloud session:* whether a GitLab environment's session can attach
+a GitHub repository, and which settings take effect when applied after the start, are open.
 
 ## Project environments
 

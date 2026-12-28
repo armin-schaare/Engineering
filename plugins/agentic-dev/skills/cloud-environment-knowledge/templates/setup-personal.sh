@@ -68,4 +68,24 @@ cat > /root/.claude/CLAUDE.md <<'EOF'
 EOF
 plog "user CLAUDE.md written"
 
+# --- optional: chezmoi ------------------------------------------------------
+# For users who keep their settings in a claude-config repository: a session
+# that has it attached runs `chezmoi init --apply --source <checkout>`. The
+# repository itself is not cloned here, since that would need a credential.
+# To move to a newer release, update version and SHA-256 from its checksums file.
+INSTALL_CHEZMOI=false
+CHEZMOI_VERSION=2.75.0
+CHEZMOI_SHA256=b98d9f3b398399417924a8f999b36a3bad6f970d0758897f7299abf437e18f84
+if [ "$INSTALL_CHEZMOI" = true ]; then
+  tmp="$(mktemp -d)"
+  if curl -fsSL -o "$tmp/chezmoi.tar.gz" "https://github.com/twpayne/chezmoi/releases/download/v${CHEZMOI_VERSION}/chezmoi_${CHEZMOI_VERSION}_linux_amd64.tar.gz" \
+    && echo "${CHEZMOI_SHA256}  $tmp/chezmoi.tar.gz" | sha256sum -c --quiet - \
+    && tar -xzf "$tmp/chezmoi.tar.gz" -C "$tmp" chezmoi \
+    && install -m 0755 "$tmp/chezmoi" /usr/local/bin/chezmoi
+  then plog "chezmoi ${CHEZMOI_VERSION} installed"
+  else plog "could not install chezmoi"
+  fi
+  rm -rf "$tmp"
+fi
+
 exit 0

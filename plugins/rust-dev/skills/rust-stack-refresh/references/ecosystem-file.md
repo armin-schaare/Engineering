@@ -9,7 +9,17 @@ the user's personal data:
 <user-data>/rust-ecosystems/<name>.md
 ```
 
-`<user-data>` is the user-data directory, `~/.claude/user-data` or `~/.agents/user-data`.
+`<user-data>` is `user-data/` in the user's **settings checkout** when there is one: a git
+clone of `claude-config`, a repository under the user's own account, found at
+`$CLAUDE_CONFIG_CHECKOUT`, else as a working directory of the session, directly under one, or
+beside the current repository. Without a checkout, see whether the repository exists
+(`gh api "repos/$(gh api user --jq .login)/claude-config"`; an error counts as no) and, if it
+does, ask once whether to clone and use it. Leave a file changed in the checkout uncommitted
+and say so; in a cloud session, propose the change instead of making it. When the checkout
+lacks this folder but a directory below holds it, use that one and offer to move it into the
+checkout.
+
+Otherwise it is the user-data directory, `~/.claude/user-data` or `~/.agents/user-data`.
 The preferred one is `~/.claude/user-data` in Claude Code and Claude Desktop, and in another agent
 where `~/.claude/` is in use (five or more entries, one of them changed within the last 90
 days); otherwise `~/.agents/user-data`. Use the preferred one when it exists, and create it

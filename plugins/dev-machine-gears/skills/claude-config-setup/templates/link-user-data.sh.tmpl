@@ -1,0 +1,11 @@
+{{ if ne .chezmoi.os "windows" -}}
+#!/bin/sh
+# Links ~/.claude/user-data to the checkout. Never deletes: real data in the way is reported.
+target='{{ dir .chezmoi.sourceDir }}/user-data'
+link="$HOME/.claude/user-data"
+if [ ! -e "$link" ] && [ ! -L "$link" ]; then ln -s "$target" "$link"
+elif [ "$(readlink "$link")" != "$target" ]; then
+  echo "$link exists and is not a link to $target. Merge its files into the checkout, move it away, then run 'chezmoi apply' again." >&2
+  exit 1
+fi
+{{ end -}}

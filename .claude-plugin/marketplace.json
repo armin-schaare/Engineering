@@ -21,7 +21,7 @@
     },
     {
       "name": "dev-machine-gears",
-      "description": "Keep a developer workstation in shape — Docker without Docker Desktop on Windows/WSL2, PowerShell launchers for Compose stacks, disk-space reclaim, and a baseline Python/uv setup.",
+      "description": "Keep a developer workstation in shape — Docker without Docker Desktop on Windows/WSL2, PowerShell launchers for Compose stacks, disk-space reclaim, a baseline Python/uv setup, and Claude Code settings shared between machines.",
       "source": "./plugins/dev-machine-gears"
     },
     {

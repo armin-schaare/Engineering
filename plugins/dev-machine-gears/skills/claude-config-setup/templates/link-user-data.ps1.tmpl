@@ -1,0 +1,11 @@
+{{ if eq .chezmoi.os "windows" -}}
+# Links ~/.claude/user-data to the checkout. Never deletes: real data in the way is reported.
+$target = '{{ dir .chezmoi.sourceDir }}/user-data' -replace '/', '\'
+$link = Join-Path $HOME '.claude\user-data'
+$item = Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
+if (-not $item) { New-Item -ItemType Junction -Path $link -Target $target | Out-Null }
+elseif ($item.LinkType -ne 'Junction' -or $item.Target -ne $target) {
+  Write-Error "$link exists and is not a link to $target. Merge its files into the checkout, move it away, then run 'chezmoi apply' again."
+  exit 1
+}
+{{ end -}}
