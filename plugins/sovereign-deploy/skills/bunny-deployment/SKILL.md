@@ -35,7 +35,7 @@ one long-lived site rather than one per branch, and **Known gotchas** before
 debugging anything.
 
 > [!IMPORTANT]
-> **Proven on three projects, not verified in general.** The pipeline has run
+> **Proven on four projects, not verified in general.** The GitLab pipeline has run
 > green end to end on two Astro sites, one account,
 > no preview site. It ran on CLI 0.15.1 in the router era, and on the pinned
 > 0.20.2 in the edge-rule era (pipeline `2984250907` of one site, 2026-10-24).
@@ -57,10 +57,11 @@ debugging anything.
 >   which is why the pin went from 0.20.2 straight to 0.21.1.
 >
 >
-> **The GitHub Actions path has never run.** `templates/bunny-sites.yml` is
-> written from the source of `BunnyWay/actions/deploy-site` at
-> `deploy-site_0.1.2` (read 2026-10-25), with the CLI pinned to the same
-> 0.21.1. Record the first green run here.
+> **The GitHub Actions path has run on one project** (the fourth: an Astro site in a
+> private repository on GitHub Free, live site only, 2026-12-28). It was green on the
+> first attempt, with `deploy-site_0.1.2`, CLI 0.25.1 and a scoped API key: 90 files,
+> `unchanged: false`, 57 s for the whole job. A second run reported `unchanged: true`.
+> Its preview branch is still unexercised.
 >
 > The template carries the fixes. Expect a first run on a new project to fail
 > on something similar; fix it and record it here. This is also why Phase 6 forbids deploying by hand: a
@@ -371,19 +372,25 @@ settings that nothing keeps in sync.
 
 **Create one scoped API key per repository** — never the account key that
 `bunny login` stored. Read **Scoped API keys** in the knowledge base first: it
-says why these permissions are enough, and that no deploy has been run with a
-scoped key yet.
+says why these permissions are enough.
 
 The user creates it in the dashboard, **Account → Scoped API keys → Create API Key**:
 
 1. **Name** `<product>-website-deploy`. **Expires** 1 y; note the date where the
    project keeps its deadlines, because the pipeline stops on that day.
 2. **Allowed IPs** empty, unless the runner has a fixed address.
-3. **Permissions:** Storage zones → **Selected** → the site's storage zone →
-   `Update`. Pull zones → **Selected** → the site's pull zone → `Update`. With a preview
-   site, select its two zones as well. If a preset is used, switch both products to
-   **Selected** afterwards, since a preset covers all zones, and remove what is not
-   listed here.
+3. **Permissions:** the dropdown under the presets adds products to the key. Pick
+   **Storage Zones** and **CDN Pull Zones** there; each then gets its own section. In
+   both sections:
+   - click the `Update` tile and no other;
+   - switch the toggle on the right from **All** to **Selected**;
+   - pick the site's zone in the search field that appears. The storage zone and the
+     pull zone normally have the same name. With a preview site, add its zone too.
+
+   Each section must then say "You allowed 1 resource" (2 with a preview site): an empty
+   list allows every zone. If a preset is used, switch both products to **Selected**
+   afterwards, since a preset covers all zones, and remove what is not listed here.
+   *(Dashboard as of 2026-12-28.)*
 4. Copy the key straight into the CI secret. It is shown once.
 
 Then identify the site by its **storage zone ID** (`BUNNY_STORAGE_ZONE_ID_*`), not its

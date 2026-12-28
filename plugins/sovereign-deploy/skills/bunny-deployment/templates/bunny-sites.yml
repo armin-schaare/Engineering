@@ -1,7 +1,6 @@
-# Bunny Sites deployment from GitHub Actions — written from the source of
-# BunnyWay/actions/deploy-site at deploy-site_0.1.2 (2026-10-25); NOT yet run.
-# The GitLab template beside this one is the proven path; record the first
-# green run here and in the skill's IMPORTANT box.
+# Bunny Sites deployment from GitHub Actions. The live path ran green on one
+# Astro site (2026-12-28, deploy-site_0.1.2, CLI 0.25.1, scoped API key); the
+# preview path has not run yet.
 #
 # Built on Bunny's own action rather than on hand-written CLI calls: it is the
 # vendor-maintained wrapper around `bunny sites deploy`, passes the API key as
@@ -70,7 +69,8 @@ jobs:
     permissions:
       contents: read
     environment:
-      # Records the deploy under Environments and links its URL. Where the
+      # Records the deploy under Environments and links its URL, also in a
+      # private repository on GitHub Free (verified 2026-12-28). Where the
       # plan supports environment secrets (public repo, or Pro/Team), the API
       # key moves here behind a deployment branch policy — see Phase 4b.
       name: ${{ github.ref_name == 'main' && 'live' || 'preview' }}
@@ -125,7 +125,7 @@ jobs:
           # deploy that uploads (`unchanged` false) — `sites list` passing
           # proves nothing about uploads. The step above stamps this pin into
           # the build, so the first deploy after a pin change uploads.
-          cli_version: "0.21.1"
+          cli_version: "0.25.1"
           # The job's `environment:` already writes the deployment record;
           # the action's own would add a second one, under "production".
           deployments: "false"

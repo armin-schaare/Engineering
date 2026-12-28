@@ -710,15 +710,17 @@ full access to the account, billing and DNS included, and never expires.
 
 Available since 2026-12-03. A scoped key goes in the same `AccessKey` header and is
 limited to chosen permissions, resources, IP addresses and an expiry date. *(Bunny
-docs, API spec and CLI source at v0.25.0, read 2026-12-23. **No deploy with a scoped
-key has been run yet.**)*
+docs, API spec and CLI source at v0.25.0, read 2026-12-23. Deploys with a scoped key
+verified on one site, 2026-12-28, CLI 0.25.1 from GitHub Actions.)*
 
 **What `bunny sites deploy` needs:** `StorageZone.Update` on the site's storage zone
 and `PullZone.Update` on its pull zone, nothing else. The deploy reads and updates the
 storage zone (404 settings), reads the pull zone, writes its edge rules and purges it.
 `Update` also covers the read and purge calls. Files go to the storage host with the
-zone password, which the CLI takes from the storage zone's API record. To be confirmed
-by the first run: that this record still carries the password for a scoped key.
+zone password, which the CLI takes from the storage zone's API record. *(Verified
+2026-12-28: a key with these two permissions, each limited to the site's own zone,
+uploaded 90 files, published and set the 404 page, with `--site <storage-zone-id>`. So
+such a key can obtain the zone password.)*
 
 > [!IMPORTANT]
 > **With a key limited to selected zones, pass `--site` the storage zone ID, not the
@@ -750,8 +752,9 @@ by the first run: that this record still carries the password for a scoped key.
   rejects the key on a `401`. `bunny whoami` may fail for the same reason, which says
   nothing about whether the key can deploy.
 - **A read-only key for an agent is not harmless with `StorageZone.Read`:** the storage
-  zone record has a field for the zone's read-write password. Until someone has
-  checked that a scoped key gets it blank, give an agent `PullZone.Read` and
+  zone record has a field for the zone's read-write password, and a key with
+  `StorageZone.Update` does get it. Until someone has checked that a key with only
+  `Read` gets it blank, give an agent `PullZone.Read` and
   `DnsZone.Read` only.
 - **Managing scoped keys takes the account key** (`/apikey/scoped`). Team members can
   create keys for the products their own team permissions cover, so a colleague needs
@@ -855,15 +858,17 @@ proven general. All of it ran on
   `source: "git"`, `unchanged: false`, 89 files and went live. The commit
   also removed files from the build, because a pin-only commit would have
   no-oped.
+- **First deploy from GitHub Actions, first with a scoped key** (an Astro site,
+  2026-12-28, created and deployed with CLI 0.25.1). Green on the first attempt: 90
+  files at 3.8 MB, `unchanged: false`, `source: "git"`, about 35 s in the deploy step
+  and 57 s for the job. `Custom404FilePath` was `/deploys/<id>/404.html`, HTML had
+  `max-age=0` and assets `max-age=86400`. A re-run reported `unchanged: true`.
 
 ## Unverified — resolve while exercising
 
-- A deploy with a scoped API key: that the two `Update` permissions on selected zones
-  are enough, that `--site <storage-zone-id>` avoids every list call, and that the
-  storage zone record still carries the password.
+- Whether a scoped key with only `StorageZone.Read` gets the zone password.
 - Whether a second site is a workable preview substitute in practice. The
   `deploy:preview` job has **never run**; the one exercised project chose no
   preview site.
 - Deploy duration at a size where the job timeout is plausibly in play.
-- Any generator other than Astro or none (hand-written files). The GitHub Actions path of `bunny-deployment` (Bunny's `deploy-site`
-  action, CLI pinned to 0.21.1) is written but has never run.
+- Any generator other than Astro or none (hand-written files).

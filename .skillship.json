@@ -799,7 +799,7 @@
         },
         "plugins/sovereign-deploy/skills/bunny-deployment/SKILL.md": {
           "ownership": "owned",
-          "sha256": "e0e29fb6e5f15564ba44c41a965311b3377df1ca49373e8bfaa7960d31b42560"
+          "sha256": "0aba1858d350eb79187408bd164f5945351cd96f0fed8b2ceb6bd859e85f6d6c"
         },
         "plugins/sovereign-deploy/skills/bunny-deployment/templates/.gitlab-ci.yml": {
           "ownership": "owned",
@@ -807,11 +807,11 @@
         },
         "plugins/sovereign-deploy/skills/bunny-deployment/templates/bunny-sites.yml": {
           "ownership": "owned",
-          "sha256": "d3c8028945cadeb73abefbd2b7f7e488b240b23f5e0e8ce4e73acd90d5bb1936"
+          "sha256": "88d0a996a4dee628a754d745f9fcae675515481e698c6e4274d88073162e900a"
         },
         "plugins/sovereign-deploy/skills/bunny-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "4836e9bd09230b575be244f4cab03f16c5e561cff9d4c3d0fe578d07abbf3666"
+          "sha256": "f7965225a4eee5b8c70fa17d3eea5e587205e4576d80fdeff8a90d7280d0ab4b"
         },
         "plugins/sovereign-deploy/skills/cloud-foundry-custom-domain/SKILL.md": {
           "ownership": "owned",
@@ -1089,7 +1089,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@b64f8eace9f8aa32eb23fad20adf0bfbd927ad00"
+      "source": "dev-catalysts@ba683d01c05af9621a403d6aa0b584224ac4ef03"
     }
   }
 }
