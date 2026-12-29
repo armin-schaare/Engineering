@@ -26,6 +26,31 @@ gh api -H "Accept: application/vnd.github.raw" repos/<runner-owner>/renovate-run
 If the README does not name the app, take the slug from any Renovate PR's author: the login
 `<app-slug>[bot]` searches as `app/<app-slug>`.
 
+## In a cloud session
+
+`gh pr`, `gh issue`, `gh search prs` and `gh run view --log-failed` do not work as written
+below: the proxy blocks GraphQL and the host that serves Actions logs. Use REST through
+`gh api`, for the repositories attached to the session:
+
+| Step | Call |
+| --- | --- |
+| Discover | `repos/<owner>/<repo>/pulls?state=open` per repository, keeping the app's login `<app-slug>[bot]` |
+| Read a PR | `repos/<owner>/<repo>/pulls/<n>`, and `/files` below it |
+| Checks | `repos/<owner>/<repo>/commits/<sha>/check-runs` and `/status` |
+| Merge | `gh api --method PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge -f sha=<head sha>` |
+| Rerun the runner | `gh api --method POST repos/<runner-owner>/renovate-runner/actions/workflows/renovate.yml/dispatches -f ref=<default branch>` |
+| Verify | `repos/<owner>/<repo>/actions/runs?branch=<base>` |
+| Config audit: Dependabot settings, updates held without a release date | The "Renovate audit" annotation of each job of the runner's latest completed run on its default branch: `repos/<runner-owner>/renovate-runner/actions/runs/<run-id>/jobs` for the job ids, then `repos/<runner-owner>/renovate-runner/check-runs/<job-id>/annotations` |
+
+The annotation has one line per repository with Renovate enabled. `unknown` in it means the
+value could not be read, never that it is fine; a repository without a line was not checked.
+The runner publishes it only if its workflow has that step (`scripts/report-audit.sh` in the
+runner repository). *(Read from a run of four jobs and eight repositories, 2026-12-29.)*
+
+The `sha` in the merge call is the head whose checks and diff were read, so a push in
+between makes the merge fail instead of landing unread. The proxy also refuses tag pushes
+and branch deletions. *(Merges through this route verified 2026-12-28.)*
+
 ## Discover
 
 **No Gmail needed.** GitHub's search returns exactly the open PRs the app authored, across an

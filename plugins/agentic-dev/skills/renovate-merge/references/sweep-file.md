@@ -7,7 +7,7 @@ times follow those rules. This file adds what is specific to a Renovate sweep.
 The running record of one week's sweep, written by [`../SKILL.md`](../SKILL.md) (*Keep the
 sweep file*). It is what the user reads instead of scrolling back through the conversation:
 where each PR stands, what waits for them, and what is still open. It is the only place that
-holds status: the message in the conversation links it and lists what changed since the
+holds status (a sweep in a cloud session keeps it on the [sweep page](sweep-page.md) instead): the message in the conversation links it and lists what changed since the
 previous message, and repeats none of its content (`agentic-dev-knowledge` §2).
 
 ## Where it lives
@@ -92,7 +92,7 @@ user's (*Take charge*).
 
 ## Open ends
 
-- (1) <something that needs an action or a decision, and from whom>
+- (1) <the action or decision still needed, and from whom; then only the context needed to take it>
 
 ## In progress
 
@@ -170,6 +170,37 @@ unlabeled and why: still open, or outside the scope>.
   "open end 3" still resolves. Numbers are not reused.
 - **Take up a user note** on the next rewrite: act on it, then answer it in place in one line
   or move it into *Open ends*. Notes keep their numbers like open ends.
+
+## What earns an open end
+
+The user reads *Open ends* to learn what is left to do. An entry belongs there only while
+somebody has to do or decide something that no other row already asks for. Go through every
+entry against this table at each rewrite, not only when one is added:
+
+| The entry | Where it goes |
+| --- | --- |
+| Is done, or its cause is gone | *Handled* |
+| Repeats a PR that has its own row, or an approved update whose PR is now open | That PR's row, usually *Waiting for you* |
+| Is a decision somebody has already taken, "leave it" included | *Handled*, with the decision |
+| Only waits for an upstream release that Renovate or the forge's alerts will bring up | *Handled*; the update or alert is the reminder |
+| Was fixed, and the next sweep exercises it anyway | *Handled*; if it fails again, that sweep opens a new one |
+| Lists several items, some of them settled | Cut it down to the ones left |
+| Still has its gap, even with nothing for the user to do this minute | Stays, naming what closes it and when |
+
+The last row is the limit: "nothing to do right now" alone does not settle an entry.
+
+**Write what remains, not what happened.** An open end, a *Waiting for you* row and the
+status line start with the action ("Push X and reinstall Y before Monday's sweep"), then
+give the reason, the deadline and the recommendation, as far as the reader needs them to
+act. Leave out how the problem was found, what was tried, what was tested and what already
+works; that belongs in the commit, the PR or the *Handled* line. When part of an entry
+gets done, rewrite the entry around the rest instead of adding a sentence to it. Two or
+three sentences are the normal length.
+
+*(2026-12-29: the user closed three of four open ends one by one, because they were done,
+listed elsewhere or only waiting on upstream. The fourth told the whole story of a fix
+around the one sentence that mattered, "push dev-catalysts and reinstall the two plugins".
+An earlier one had been closed too soon, while its gap still existed.)*
 
 ## Archiving a week
 

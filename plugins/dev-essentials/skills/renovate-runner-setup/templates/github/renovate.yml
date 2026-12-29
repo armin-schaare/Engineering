@@ -32,6 +32,7 @@ on:
     paths:
       - ".github/workflows/renovate.yml"
       - "config.json"
+      - "scripts/**"
 
 env:
   RENOVATE_VERSION: <renovate-version> # renovate: datasource=docker depName=renovate/renovate
@@ -152,6 +153,15 @@ jobs:
           path: /tmp/renovate/log/renovate.ndjson
           retention-days: 14
           if-no-files-found: ignore
+
+      # A Claude cloud session can read neither the debug log above nor a
+      # repository's Dependabot settings. This job can, so it does the checks and
+      # publishes the result as an annotation, which the session can read.
+      - name: Report what a config audit needs
+        if: always() && steps.token.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: bash scripts/report-audit.sh /tmp/renovate/log/renovate.ndjson
 
       - name: Save the repository cache
         if: always() && inputs.repoCache != 'disabled' && steps.cache-restore.outputs.cache-hit != 'true'

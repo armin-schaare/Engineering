@@ -2,9 +2,9 @@
  * Contact-form relay — a standalone bunny.net Edge Script.
  *
  * Takes a static site's contact form POST and relays it as one plain-text mail
- * through a transactional-mail provider's HTTPS API (Lettermint by default; see
- * PROVIDERS). Stores nothing, logs no submission content, calls no third party
- * but that provider.
+ * through a transactional-mail provider's HTTPS API (Lettermint by default) or a
+ * mailbox's own SMTP server; see PROVIDERS. Stores nothing, logs no submission
+ * content, calls no third party but that provider.
  *
  * Single file, no build step: the deploy action and `bunny scripts deploy` upload
  * this file verbatim, so every import must be a URL the edge runtime resolves.
@@ -16,8 +16,9 @@
  *     one deliberate exception is a spam drop, which answers like a success so
  *     the sender learns nothing.
  *  2. NEVER log the submission. The privacy policy can state "retention = the
- *     inbox" only because nothing here keeps a copy. Logs carry outcomes, field
- *     NAMES and the client IP; never a value a visitor typed.
+ *     inbox" only because nothing here keeps a copy. Logs carry outcomes and field
+ *     NAMES; never a value a visitor typed, and no IP address either, because
+ *     Bunny does not document how long it keeps script logs.
  *  3. NEVER add storage or a further third-party call. Both are legal changes,
  *     not technical ones: they add a processor to the privacy policy.
  *  4. NEVER widen ORIGINS to a wildcard. It is the entire public surface; a new
@@ -29,6 +30,7 @@
 
 import * as BunnySDK from "https://esm.sh/@bunny.net/edgescript-sdk@0.13.0";
 import process from "node:process";
+import tls from "node:tls";
 
 // ---------------------------------------------------------------------------
 // Site configuration — the only part to edit per site. Values here are public
@@ -46,6 +48,13 @@ const MAIL_PROVIDER: ProviderName = "lettermint";
 
 /** `From` header, "Name <address>". The domain must be verified at the provider. */
 const FROM = "Example <no-reply@example.com>";
+
+/**
+ * Only for MAIL_PROVIDER "smtp": the mailbox's server, with TLS from the first byte
+ * (port 465, not 587). The login is the FROM address, so FROM has to be the mailbox
+ * itself. Give the relay a mailbox of its own: its password opens the whole mailbox.
+ */
+const SMTP = { host: "smtp.example.com", port: 465 };
 
 /**
  * Allowed origins, each mapped to the stage it belongs to and the inbox its mail
@@ -86,10 +95,11 @@ const SUBJECT_FIELD = "subject";
 
 /** Mail text around the fields. Localize to the site's language. */
 const TEXT = {
-  intro: `New enquiry via the contact form of ${SITE_NAME}.`,
+  intro: `New inquiry via the contact form of ${SITE_NAME}.`,
   consentHeading: "Privacy policy acknowledgement",
   consent: "Consent",
   timestamp: "Received",
+  // Sent by the form's hidden field `policyVersion`; see Phase 7 of the skill.
   policyVersion: "Policy version",
   notSent: "not sent",
   replyHint: "Reply to this message: Reply-To carries the visitor's address.",
@@ -167,6 +177,105 @@ async function postJson(url: string, headers: Record<string, string>, body: unkn
   }
 }
 
+/** UTF-8 text as base64. */
+function base64(text: string): string {
+  let binary = "";
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+/** A header value as RFC 2047 encoded words, unless it is plain ASCII already. */
+function encodeHeader(value: string): string {
+  if (/^[\x20-\x7e]*$/.test(value) && !value.includes("=?")) return value;
+  const words: string[] = [];
+  let chunk = "";
+  // By code point, so that no word ends inside a character; 45 bytes keep it under 75.
+  for (const char of value) {
+    if (new TextEncoder().encode(chunk + char).length > 45) {
+      words.push(chunk);
+      chunk = "";
+    }
+    chunk += char;
+  }
+  words.push(chunk);
+  return words.map((word) => `=?UTF-8?B?${base64(word)}?=`).join("\r\n ");
+}
+
+/** Plain ASCII addresses only: nothing in them can add a second address or a header. */
+const HEADER_ADDRESS_RE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+$/;
+
+function buildMessage(mail: Mail): string {
+  const from = parseAddress(mail.from);
+  const headers = [
+    `From: ${from.name ? `${encodeHeader(from.name)} ` : ""}<${from.email}>`,
+    `To: <${parseAddress(mail.to).email}>`,
+    // An address left out here is still in the text of the mail.
+    ...(HEADER_ADDRESS_RE.test(mail.replyTo) ? [`Reply-To: <${mail.replyTo}>`] : []),
+    `Subject: ${encodeHeader(mail.subject)}`,
+    `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
+    `Message-ID: <${crypto.randomUUID()}@${from.email.split("@")[1]}>`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=utf-8",
+    "Content-Transfer-Encoding: base64",
+  ];
+  const body = base64(mail.text.replace(/\r?\n/g, "\r\n")).match(/.{1,76}/g) ?? [];
+  // No line can start with a dot: header lines do not, and base64 has none.
+  return `${[...headers, "", ...body].join("\r\n")}\r\n.`;
+}
+
+/**
+ * Hands one mail to an SMTP server. Failures report the step and the reply code only:
+ * the server's text can repeat an address, and rule 2 forbids logging it.
+ */
+function sendSmtp(mail: Mail, password: string): Promise<SendResult> {
+  const sender = parseAddress(mail.from).email;
+  // Each step: the command to send, and the reply code that lets the next one follow.
+  const steps: { name: string; command?: string; expect: number }[] = [
+    { name: "greeting", expect: 220 },
+    { name: "EHLO", command: `EHLO ${sender.split("@")[1]}`, expect: 250 },
+    { name: "AUTH", command: `AUTH PLAIN ${base64(`\0${sender}\0${password}`)}`, expect: 235 },
+    { name: "MAIL", command: `MAIL FROM:<${sender}>`, expect: 250 },
+    { name: "RCPT", command: `RCPT TO:<${parseAddress(mail.to).email}>`, expect: 250 },
+    { name: "DATA", command: "DATA", expect: 354 },
+    { name: "message", command: buildMessage(mail), expect: 250 },
+  ];
+  return new Promise((resolve) => {
+    let at = 0;
+    let buffer = "";
+    let settled = false;
+    const finish = (result: SendResult) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (result.ok) socket.end("QUIT\r\n");
+      else socket.destroy();
+      resolve(result);
+    };
+    const fail = (reason: string) => finish({ ok: false, detail: `SMTP ${steps[at]!.name}: ${reason}` });
+    // One limit for the whole exchange, so a server that trickles cannot outlast it.
+    const timer = setTimeout(() => fail("timeout"), SEND_TIMEOUT_MS);
+    const socket = tls.connect({ host: SMTP.host, port: SMTP.port, servername: SMTP.host });
+    socket.on("error", (error: Error & { code?: string }) => fail(error.code ?? "connection error"));
+    socket.on("close", () => fail("connection closed"));
+    socket.on("data", (data: Uint8Array) => {
+      buffer += new TextDecoder().decode(data);
+      let end: number;
+      while (!settled && (end = buffer.indexOf("\n")) !== -1) {
+        const line = buffer.slice(0, end);
+        buffer = buffer.slice(end + 1);
+        // "250-…" announces more lines; "250 …" or a bare "250" is the last one.
+        const code = line.match(/^(\d{3})(?: |\r?$)/)?.[1];
+        if (!code) continue;
+        if (Number(code) !== steps[at]!.expect) return fail(`code ${code}`);
+        // The server has taken the mail: from here on it counts as sent.
+        if (at === steps.length - 1) return finish({ ok: true });
+        at += 1;
+        socket.write(`${steps[at]!.command}\r\n`);
+      }
+    });
+  });
+}
+
 const PROVIDERS = {
   // POST /v1/send, `x-lettermint-token`, `to`/`reply_to` are arrays, 202 on success.
   lettermint: {
@@ -194,6 +303,11 @@ const PROVIDERS = {
         subject: mail.subject,
         textContent: mail.text,
       }),
+  },
+  // Any mailbox whose server takes mail over TLS on port 465; see SMTP above.
+  smtp: {
+    secret: "SMTP_PASSWORD",
+    send: sendSmtp,
   },
 } satisfies Record<string, Provider>;
 
@@ -333,11 +447,13 @@ async function handle(request: Request): Promise<Response> {
     return json({ ok: false, error: "method_not_allowed" }, 405, { ...cors, Allow: "POST, OPTIONS" });
   }
 
-  // Bunny replaces any visitor-sent X-Real-IP / X-Forwarded-For with the real one.
-  const ip = request.headers.get("x-real-ip") ?? "unknown-client";
+  // The documented source for standalone scripts first. Bunny replaces any
+  // visitor-sent X-Real-IP with the real address.
+  const { bunny } = request as Request & { bunny?: { clientIp?: string | null } };
+  const ip = bunny?.clientIp ?? request.headers.get("x-real-ip") ?? "unknown-client";
   const retryAfter = rateLimited(ip, Date.now());
   if (retryAfter !== null) {
-    console.warn(`[contact] rate limited ip=${ip}`);
+    console.warn(`[contact] rate limited`);
     return json({ ok: false, error: "rate_limited" }, 429, { ...cors, "Retry-After": String(retryAfter) });
   }
 
@@ -357,14 +473,14 @@ async function handle(request: Request): Promise<Response> {
   // Spam checks. Every one answers like a success on purpose: a bot that is told
   // what betrayed it comes back fixed.
   if ((raw.website ?? "").trim() !== "") {
-    console.warn(`[contact] honeypot filled ip=${ip} — dropped`);
+    console.warn(`[contact] honeypot filled — dropped`);
     return json({ ok: true }, 200, cors);
   }
   // Absent counts as failed: the form always adds it at submit time. Judged here,
   // not in validate(), so a 400 never names a field the form's HTML lacks.
   const elapsed = Number.parseInt(raw.elapsedMs ?? "", 10);
   if (!Number.isFinite(elapsed) || elapsed < MIN_ELAPSED_MS) {
-    console.warn(`[contact] too fast or no elapsedMs ip=${ip} — dropped`);
+    console.warn(`[contact] too fast or no elapsedMs — dropped`);
     return json({ ok: true }, 200, cors);
   }
 

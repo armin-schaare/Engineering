@@ -105,8 +105,10 @@ Read `renovate-knowledge` → *The baseline* now and check each repository again
   `renovate-log-<owner>` artifact per matrix job, `gh run download <run-id> -R <runner>`),
   and list, per repository, the dependencies of its `do not have a releaseTimestamp` lines.
   **The job's console log does not do**: it runs at `info`, and the line is a debug line,
-  so a search of it finds nothing and reads as "nothing held". A runner without the
-  artifact is a finding of its own, reported once above the tables, with
+  so a search of it finds nothing and reads as "nothing held". A Claude cloud
+  session can download neither from GitHub; there, read the "Renovate audit" annotation on
+  each job of the runner's latest run, which also holds the Dependabot settings
+  (`renovate-runner-setup` → *The audit annotation*). A runner without the artifact is a finding of its own, reported once above the tables, with
   `renovate-runner-setup`'s template as the fix (*The debug log*). Until it is fixed, run
   the local dry run of `renovate-knowledge` → *Validation* in each repository, with the
   runner's Renovate version, and read the same line there; a dependency whose entry in

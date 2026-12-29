@@ -215,11 +215,11 @@
         },
         "plugins/agentic-dev/skills/renovate-merge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "29eccf3cf5a57011b7390c44a62a74126fd0768c7bad411feb72bfdd62a63c11"
+          "sha256": "c7ae063e28988116247fa75e618bf254bdcfefb7bdfd2bd3ae42dae69e54cd89"
         },
         "plugins/agentic-dev/skills/renovate-merge/references/forges/github.md": {
           "ownership": "owned",
-          "sha256": "115e49f2936c4d8fe1e4dbe4e9c0113f7cf661ad3a217c12721d180de98f90cb"
+          "sha256": "a03d876a605f11f829d58776c1417557226326e6d49366aacd7b9e4aea16ff08"
         },
         "plugins/agentic-dev/skills/renovate-merge/references/forges/gitlab.md": {
           "ownership": "owned",
@@ -231,7 +231,15 @@
         },
         "plugins/agentic-dev/skills/renovate-merge/references/sweep-file.md": {
           "ownership": "owned",
-          "sha256": "b6087095d2a6e16568973bfa77c8dec06b268ba1d7ad9d1e41aab88b5566d869"
+          "sha256": "4ea5ab50fed360fa3e0a73d59a6868dddb725139714af839f86f181d4382bb09"
+        },
+        "plugins/agentic-dev/skills/renovate-merge/references/sweep-page.md": {
+          "ownership": "owned",
+          "sha256": "8bdbb7903d3d5ee86b53dc2dd04af30b34a0f4020ca4c50efdcb0de1b5341436"
+        },
+        "plugins/agentic-dev/skills/renovate-merge/templates/sweep-page.html": {
+          "ownership": "owned",
+          "sha256": "d67885bd5c245163eb5eb3e04bd819a352be3dfbb399521b0140dd433cfcf536"
         },
         "plugins/agentic-dev/skills/workflow-audit/SKILL.md": {
           "ownership": "owned",
@@ -295,7 +303,7 @@
         },
         "plugins/dev-essentials/skills/renovate-config-audit/SKILL.md": {
           "ownership": "owned",
-          "sha256": "13ce76f91df5d26cad8c31ef0cf4ada870ba8b047e7c34925d740e22e278c3e1"
+          "sha256": "1a4a31aee2f7581dd161ea82b17c525f42ff25cd6c4bb5cd2030a62bba7cfb0c"
         },
         "plugins/dev-essentials/skills/renovate-knowledge/SKILL.md": {
           "ownership": "owned",
@@ -327,7 +335,7 @@
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/SKILL.md": {
           "ownership": "owned",
-          "sha256": "65f2059fb9b0212865bcac83d20a6d71ac564f98b5016ebf8ab47b15999786ab"
+          "sha256": "35ea573e5655e0fe42b04f4db5dae6dee8c19ae8a6b5703106eab098b5381e66"
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/config.json": {
           "ownership": "owned",
@@ -339,7 +347,11 @@
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/renovate.yml": {
           "ownership": "owned",
-          "sha256": "b1364af68c19dba2046d2256daa18c1bcb898ec55b23b5c2eaf4105a33e7e40a"
+          "sha256": "55528f3447710d6cdb4818a44baee6d3446abf72eeab5baefdfb438ffda743ea"
+        },
+        "plugins/dev-essentials/skills/renovate-runner-setup/templates/github/report-audit.sh": {
+          "ownership": "owned",
+          "sha256": "2ba7959ad2af1edfe5c36d12bc912748f7a3e48b79b4a2ed217cc169ad9b6444"
         },
         "plugins/dev-essentials/skills/renovate-runner-setup/templates/gitlab/config.js": {
           "ownership": "owned",
@@ -363,7 +375,7 @@
         },
         "plugins/dev-machine-gears/skills/claude-config-setup/SKILL.md": {
           "ownership": "owned",
-          "sha256": "a1f00d91512db55e90387bfebc0d64fd971a9bf8d965bda811dd15427d5428c1"
+          "sha256": "701d92dd8020f097cbc00d5f1d922f6b5be75feda83a4b1e58690603b4e0247a"
         },
         "plugins/dev-machine-gears/skills/claude-config-setup/scripts/claude-config.py": {
           "ownership": "owned",
@@ -387,7 +399,7 @@
         },
         "plugins/dev-machine-gears/skills/claude-config-setup/templates/readme.md": {
           "ownership": "owned",
-          "sha256": "a9a2205f2cf1bb31887d6ce1bb9f0a310e27ec2e347dc05bffdc0227a9b76e7c"
+          "sha256": "573038a9d2eb4dc374612b38265635f3f4980a280f45321adfb04c2178825333"
         },
         "plugins/dev-machine-gears/skills/dev-disk-reclaim/SKILL.md": {
           "ownership": "owned",
@@ -647,7 +659,7 @@
         },
         "plugins/python-dev/skills/python-project-knowledge/templates/contributing/dependency-management.md": {
           "ownership": "owned",
-          "sha256": "ecdf15a5f7575aa531a416016c3f21d476a59c7d33b787b07183bc71c85b43fc"
+          "sha256": "f9833983c3984220c8839db80a04cf741818d4cf80fd19baf1adda9a09931108"
         },
         "plugins/python-dev/skills/python-project-knowledge/templates/contributing/development-setup.md": {
           "ownership": "owned",
@@ -775,7 +787,7 @@
         },
         "plugins/sovereign-deploy/README.md": {
           "ownership": "owned",
-          "sha256": "341f09afc4fd04d396bfda8f242ab64292c5b0bd88e6cbb835c9009be3ecb965"
+          "sha256": "687afb788265939263a2edec9785741c7e809067c5c6509fb35569371ce0997f"
         },
         "plugins/sovereign-deploy/connectors/zitadel-mcp.env": {
           "ownership": "owned",
@@ -783,19 +795,15 @@
         },
         "plugins/sovereign-deploy/skills/bunny-contact-relay/SKILL.md": {
           "ownership": "owned",
-          "sha256": "8dd18b4350d6dd4988c9b0ca6dd2d5478500bdfc5dd69c75bfbec3f8c69f811a"
+          "sha256": "c8d1f89ad65e7c9ec155aff87862f3a4050c4bf31215155a9ffb7bbccddc5a28"
         },
         "plugins/sovereign-deploy/skills/bunny-contact-relay/templates/contact-relay.ts": {
           "ownership": "owned",
-          "sha256": "c14746407b736b825d47a1de64367eb8772273b2372ff942c8dc826f2173fa6a"
-        },
-        "plugins/sovereign-deploy/skills/bunny-contact-relay/templates/deploy-contact-relay.yml": {
-          "ownership": "owned",
-          "sha256": "6a347b781db43287c5f35b9e42e5a3c93513d0ef13d7b927ce987b17e6bb1f0d"
+          "sha256": "1b64e14e749bd854ed76ff59ec319fce74d4c35744b169c23970b3d5062a7981"
         },
         "plugins/sovereign-deploy/skills/bunny-custom-domain/SKILL.md": {
           "ownership": "owned",
-          "sha256": "fcdb4644628e58e890237d8e2e9b1343093eae4fc0f862cdccfcaec8ecfa164a"
+          "sha256": "982d06db7d5523d34898425439cc3b1dcf190e2b536f416de2a29045b17a2379"
         },
         "plugins/sovereign-deploy/skills/bunny-deployment/SKILL.md": {
           "ownership": "owned",
@@ -809,9 +817,21 @@
           "ownership": "owned",
           "sha256": "88d0a996a4dee628a754d745f9fcae675515481e698c6e4274d88073162e900a"
         },
+        "plugins/sovereign-deploy/skills/bunny-edge-script-deployment/SKILL.md": {
+          "ownership": "owned",
+          "sha256": "79640b6e4836ed6c1593f1a66d14f25ccf53666534728b579921ee457834573c"
+        },
+        "plugins/sovereign-deploy/skills/bunny-edge-script-deployment/templates/bunny-sdk.d.ts": {
+          "ownership": "owned",
+          "sha256": "392d13daf42dff5df6b86224bc8b72666209435d46c9c9ce6ef84a3c37cbfc2b"
+        },
+        "plugins/sovereign-deploy/skills/bunny-edge-script-deployment/templates/deploy-edge-script.yml": {
+          "ownership": "owned",
+          "sha256": "048b8221fa086d4be573b21bd62f4a9b57e1a77cdd4be516b55544ba3bd3297f"
+        },
         "plugins/sovereign-deploy/skills/bunny-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "f7965225a4eee5b8c70fa17d3eea5e587205e4576d80fdeff8a90d7280d0ab4b"
+          "sha256": "a9f5c85be38b8baf1249eb35858c7f2d3f4ea4d3aac26bf860b1d7c810315c54"
         },
         "plugins/sovereign-deploy/skills/cloud-foundry-custom-domain/SKILL.md": {
           "ownership": "owned",
@@ -923,7 +943,11 @@
         },
         "plugins/sovereign-deploy/skills/custom-domain-dns-knowledge/SKILL.md": {
           "ownership": "owned",
-          "sha256": "241461b813bb06bafbc5eae9a6ba46a8ac321f65360991f273f27f59ec1123a5"
+          "sha256": "0b791fafb6f87f343c6c6beca6a4f7a48e94b5f8952ad5095fe8496fe844ec60"
+        },
+        "plugins/sovereign-deploy/skills/custom-domain-dns-knowledge/references/dns-providers/bunny-dns.md": {
+          "ownership": "owned",
+          "sha256": "2a6425f71009720b24447a684178865b7153c8d1c701fe999c802c8d170e585c"
         },
         "plugins/sovereign-deploy/skills/custom-domain-dns-knowledge/references/dns-providers/cloudflare.md": {
           "ownership": "owned",
@@ -935,7 +959,11 @@
         },
         "plugins/sovereign-deploy/skills/custom-domain-dns-knowledge/references/dns-providers/index.md": {
           "ownership": "owned",
-          "sha256": "2294be53eae56cc82048d8dd2e01d58f23b39da3ca113b8f5305d35577e00fde"
+          "sha256": "b5a4e59581227cff90e21bf9b1811d436ad85fc559b9de05bae1a2ed35d713c7"
+        },
+        "plugins/sovereign-deploy/skills/custom-domain-dns-knowledge/references/dns-providers/ovhcloud.md": {
+          "ownership": "owned",
+          "sha256": "c94d2270e9c7989a3676b3c80600a5e569f5bc245bac66780748ded29ba113e5"
         },
         "plugins/sovereign-deploy/skills/shared-material/README.md": {
           "ownership": "owned",
@@ -1078,7 +1106,7 @@
           "sha256": "9ccd1752ba4a634f962d824284b19494a693f687b155f3029aa4175f5bd1a559"
         }
       },
-      "lock-digest": "sha256:78cbd1776f0525b0d4d9e49ac962bdeceb698c3be2940cb86b5782b8273ea0f4",
+      "lock-digest": "sha256:f3f4a0994d3def2352a2a5bbc10854b03149344e728d2bd141a9b370da2e98b5",
       "plugins": [
         "agentic-dev",
         "aws-deploy",
@@ -1089,7 +1117,7 @@
         "rust-dev",
         "sovereign-deploy"
       ],
-      "source": "dev-catalysts@ba683d01c05af9621a403d6aa0b584224ac4ef03"
+      "source": "dev-catalysts@a40301299f1cb089e5991790a782dc9fe809a264"
     }
   }
 }

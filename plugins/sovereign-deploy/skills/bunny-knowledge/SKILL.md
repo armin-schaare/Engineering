@@ -769,16 +769,16 @@ Router-era sites ran on an Edge Script. Edge-rule-era sites run none. A
 **standalone** Edge Script is a separate product: a Deno-based handler (`BunnySDK.net.http.serve`) on its own pull zone and
 hostname, billed per request and CPU time, with env vars and secrets read via
 `process.env`. It is how a static site gets a server-side endpoint without a
-server — a contact-form relay is the typical case. The Edge Script facts and their
-sources are held by the skill that builds such an endpoint, not here.
+server — a contact-form relay is the typical case. `bunny-edge-script-deployment` creates
+and deploys one, and holds the facts and their sources; they are not repeated here.
 
 One credential fact belongs here: an Edge Script has a **deploy key** scoped to that one
 script (dashboard → script → Deployments → Settings), which
 `BunnyWay/actions/deploy-script` sends as a `DeploymentKey` header. It can
 publish that script and nothing else. A scoped API key with `EdgeScript.Update` also
 reaches the script's secrets and variables. It never expires,
-unlike a scoped API key. *(Read from the action source at `deploy-script_0.5.1`,
-2026-10-23; not yet exercised.)*
+unlike a scoped API key. *(Exercised from GitHub Actions with `deploy-script_0.5.1`,
+2026-12-28.)* `bunny scripts show` prints this key, so filter its output.
 
 > [!WARNING]
 > **`BunnyWay/actions/deploy-site` defaults to CLI `0.19`.** The default is the

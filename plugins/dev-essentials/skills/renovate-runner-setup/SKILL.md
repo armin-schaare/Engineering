@@ -38,6 +38,7 @@ Commands for the user's own machine are PowerShell; the runner itself runs bash.
 | A **private runner repository** holding the app's client ID (variable) and private key (secret) | `<owner>/renovate-runner` | — |
 | The **workflow**: a cron, a matrix job per account, each minting that account's installation token and running Renovate | `.github/workflows/renovate.yml` | [`templates/github/renovate.yml`](templates/github/renovate.yml) |
 | The **runner config**: autodiscovery, the opt-in, Verified commits, the runner merging automerge PRs in opted-in repositories | `config.json` | [`templates/github/config.json`](templates/github/config.json) |
+| The **audit report**: what a Claude cloud session cannot check itself, published as an annotation on every run | `scripts/report-audit.sh` | [`templates/github/report-audit.sh`](templates/github/report-audit.sh) |
 | The runner's **own update policy**, hardened because the workflow holds the key | `renovate.json` | [`templates/github/renovate.json`](templates/github/renovate.json) |
 
 ### 1. One app, several accounts
@@ -104,7 +105,8 @@ Get-Content -Raw <path-to.pem> | gh secret set RENOVATE_APP_PRIVATE_KEY -R <owne
 
 ### 5. The workflow and the configs
 
-Copy the three templates into the runner repository and fill the placeholders:
+Copy the four templates into the runner repository, each to the path in the table above, and
+fill the placeholders (`report-audit.sh` has none):
 
 - `<account-1>`, `<account-2>`: the accounts in the matrix — every account the app is
   installed on and this runner should serve.
@@ -130,8 +132,8 @@ What the workflow does, and why each part is there:
 - **The repository cache is persisted per account** in the Actions cache. The runner restores
   it as its own user, while Renovate reads it in its container as user 12021, hence the
   `chown -R 12021:0` step.
-- **Pull requests that touch the workflow or `config.json` run as a dry run**, so a runner
-  change is exercised before it lands. `RENOVATE_DRY_RUN` is written to `$GITHUB_ENV` **only
+- **Pull requests that touch the workflow, `config.json` or `scripts/` run as a dry run**,
+  so a runner change is exercised before it lands. `RENOVATE_DRY_RUN` is written to `$GITHUB_ENV` **only
   when wanted**: an empty `RENOVATE_DRY_RUN` is an invalid value and fails the run. The token
   for such a run is minted **read-only** (`permission-*: read` inputs, empty on every other
   event, which leaves the installation's permissions unnarrowed), because the dry run of a
@@ -270,6 +272,9 @@ manager in the template, which reads the `# renovate:` comment on that line.
    - **"disabled-no-config"** for every repository that has not opted in — expected;
    - **"fork"** for forks, which are skipped by default;
    - **`RENOVATE_USERNAME`** resolved to `<app-slug>[bot]`, not empty.
+
+   Each job also shows a **"Renovate audit" annotation** (*The audit annotation*). Before
+   the first repository has opted in, it is a warning that the log names no repository.
 
    A **cache-save warning** when every repository of an account was skipped is harmless: there
    was nothing to cache.
@@ -519,12 +524,39 @@ held". *(A GitHub runner on `LOG_LEVEL: info` with no log file, 2026-12-05.)*
   log still lists the dependencies, file paths and branches of every repository the runner
   serves, and anyone who can read the runner's runs can download it.
 
+## The audit annotation
+
+GitHub only. A Claude cloud session that audits the Renovate setup (`renovate-config-audit`,
+or a `renovate-merge` sweep in the cloud) cannot look up two things itself: a repository's
+Dependabot settings, because the proxy between the session and GitHub refuses that request,
+and the debug log, because Actions artifacts and logs are stored on a host outside GitHub
+that the session does not reach. The runner's job can see both: it calls GitHub directly
+with the app's token, and the log is still on its disk. So a step after Renovate's run
+calls `scripts/report-audit.sh` there and publishes the result as an annotation titled
+"Renovate audit", which the session can read. This happens on every run; no session has to start one.
+
+- **What it says:** one line per repository with Renovate enabled: whether Dependabot alerts
+  and Dependabot's own fix PRs are on, and which updates are held for lack of a release
+  timestamp. It is a notice when alerts are on, fix PRs off and nothing is held, otherwise a
+  warning, and it never fails the run. `unknown` means a value could not be read, never that
+  it is fine.
+- **How to read it:** `gh api repos/<owner>/renovate-runner/actions/runs/<run-id>/jobs` gives
+  the job ids, `gh api repos/<owner>/renovate-runner/check-runs/<job-id>/annotations` the text.
+- **Permissions:** none beyond step 2. *Dependabot alerts* and *Administration*, both read,
+  cover the two settings.
+- **Adding it to an existing runner:** the script, the workflow step *Report what a config
+  audit needs*, and `scripts/**` under the workflow's `pull_request` paths. The step reads
+  the file `LOG_FILE` names, so the debug log has to be set up first.
+
+*(Verified 2026-12-29 on a runner with four accounts and eight repositories.)*
+
 ## Supporting files
 
 | File | Becomes |
 | --- | --- |
 | [`templates/github/renovate.yml`](templates/github/renovate.yml) | `.github/workflows/renovate.yml` in the GitHub runner repository |
 | [`templates/github/config.json`](templates/github/config.json) | `config.json`, the GitHub runner config |
+| [`templates/github/report-audit.sh`](templates/github/report-audit.sh) | `scripts/report-audit.sh` in the GitHub runner repository |
 | [`templates/github/renovate.json`](templates/github/renovate.json) | `renovate.json`, the GitHub runner's own update policy |
 | [`templates/gitlab/config.js`](templates/gitlab/config.js) | `config.js`, the GitLab runner config |
 | [`templates/gitlab/gitlab-ci.yml`](templates/gitlab/gitlab-ci.yml) | `.gitlab-ci.yml` in the GitLab runner project |

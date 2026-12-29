@@ -43,9 +43,12 @@ skill keeps only what is specific to Bunny.
 > Cloudflare zone with a `*.example.com` wildcard — explicit `CNAME`, DNS only,
 > certificate issued within the `--wait`, both IP families served by Bunny.
 >
-> Still unexercised: the **Bunny DNS** path (where the CLI offers to create the
-> record itself — this run had the zone on Cloudflare), and the wildcard-shadow
-> certificate warning, which never triggered.
+> **Bunny DNS (2026-12-29):** apex and `www` on `PullZone` records, after moving the zone
+> from another host. Certificates, forced HTTPS, both IP families and the `www`→apex
+> redirect all worked within minutes of the nameserver switch. With `--output json`,
+> `domains add` did not create the records, although the zone was in the same account: add
+> them as [`bunny-dns.md`](../custom-domain-dns-knowledge/references/dns-providers/bunny-dns.md)
+> shows. Still unexercised: the wildcard-shadow certificate warning, which never triggered.
 
 ---
 
@@ -125,7 +128,8 @@ rather than failing on the already-attached hostname, so it is safe to retry.
 > `ALIAS`/`ANAME` — see **The apex cannot be a CNAME** in
 > `custom-domain-dns-knowledge`. If the zone is on **Bunny DNS**, its own record
 > types `FLATTEN` and `PULLZONE` cover the apex. A provider offering none of
-> these leaves only `www` plus an apex redirect.
+> these ([OVHcloud](../custom-domain-dns-knowledge/references/dns-providers/ovhcloud.md),
+> for one) leaves two ways: move the DNS to Bunny, or use `www` plus an apex redirect.
 >
 > Note that Bunny happily *attaches* an apex hostname regardless — attachment
 > does not validate that the DNS can be made to work. A green `domains add` is
@@ -214,6 +218,17 @@ bunny sites show --site <name>          # domain listed, SSL yes
 bunny sites domains list --site <name>
 ```
 
+**An issued certificate is not yet a served one.** `domains ssl` reported `"ssl": true` for
+`www`, and for about two minutes the edge still presented `*.b-cdn.net` there, so browsers
+and `curl` refused the connection. The apex, issued in the same minute, was ready at once.
+*(2026-12-29.)* Before suspecting the setup, retest for a few minutes and look at the
+certificate that is really served:
+
+```bash
+echo | openssl s_client -connect www.example.com:443 -servername www.example.com 2>/dev/null \
+  | openssl x509 -noout -subject
+```
+
 The site's system hostname has its own Force-SSL toggle
 (`bunny sites ssl --site <name>`), separate from the custom domain's.
 
@@ -260,9 +275,11 @@ MSYS_NO_PATHCONV=1 bunny api POST /pullzone/<pullZoneId>/edgerules/addOrUpdate -
   "Description": "www -> apex",
   "TriggerMatchingType": 0,
   "Triggers": [{ "Type": 0, "PatternMatchingType": 0,
-    "PatternMatches": ["https://www.example.com/*"] }]
+    "PatternMatches": ["https://www.example.com/*", "http://www.example.com/*"] }]
 }'
 ```
+
+The `http://` pattern sends plain HTTP straight to the apex, in one hop.
 
 `ActionType 1` is *Redirect to URL*. **Verified 2026-09-01:** `{{path}}` is the
 correct variable, it is expanded at evaluation time and preserves the full path,
@@ -297,8 +314,10 @@ the domain is already attached to a different pull zone.
 | --- | --- | --- |
 | Unknown slashless path returns empty `500` on the custom host, `404` on `*.b-cdn.net` | Router era only: the router's directory-index probe fetches `https://<custom host>/path/` over public DNS, which does not reach Bunny with a valid certificate yet | Expected until DNS **and** certificate are live; check `/path/` returns the 404 page meanwhile — see the tip in Phase 2 |
 | Subdomain already resolves before you create a record | A wildcard (`*.example.com`) in the parent zone catches it | Create the explicit `CNAME`; it overrides the wildcard for that name only |
+| The site's deploy workflow turns red after `domains add`, with `Could not resolve host` | The deploy now reports the custom domain as the site's URL, and the smoke test uses it before DNS has moved *(2026-12-28)* | The deploy was published; check the `*.b-cdn.net` host instead and re-run the workflow once DNS and certificate are live. Attach the hostname late if pushes continue meanwhile |
 | Certificate never issues | DNS not propagated, or record points elsewhere | `dig` the hostname; re-run `domains add … --wait` |
-| Certificate issued but browser warns | Another zone's wildcard shadows the hostname | The CLI warns rather than reporting success — read its output |
+| Certificate issued but the edge serves `*.b-cdn.net` | The certificate has not reached the edge yet; about two minutes *(2026-12-29)* | Retest with the `openssl` line of Phase 3 before changing anything |
+| Certificate issued but browser still warns after that | Another zone's wildcard shadows the hostname | The CLI warns rather than reporting success — read its output |
 | A foreign edge rule (e.g. preview noindex) works on `*.b-cdn.net` but not the custom host | Its patterns match only the `*.b-cdn.net` host | Add the custom hostname to `PatternMatches` |
 | Apex `CNAME` rejected by the DNS provider | `CNAME` is invalid at a zone apex on a provider without flattening | Bunny is CNAME-only; solve the apex at the DNS provider (flattening or ALIAS/ANAME) — see Phase 2 |
 | Preview site reachable on a public domain | Domain attached to the wrong site | `bunny sites domains remove` and attach to the production site |

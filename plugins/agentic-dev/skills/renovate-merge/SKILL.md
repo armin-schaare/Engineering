@@ -105,6 +105,10 @@ is elsewhere. Keep its state, all of it and nowhere else (§7), in a Markdown fi
 `maintainer-dispatch` keeps its hand-back: `.renovate-work/sweep-<monday date>.md` in the
 directory the session runs in, excluded from git through `.git/info/exclude`, never committed.
 
+- **In a cloud session, a private claude.ai page takes the file's place**
+  ([`references/sweep-page.md`](references/sweep-page.md)), since a file there is gone with
+  the VM. Everything below and in the later sections that is said of the sweep file then
+  holds for the page.
 - **Find the folder before writing anything.** It is where the earlier weeks' files are, not
   necessarily the directory the session started in ([`references/sweep-file.md`](references/sweep-file.md),
   *Where it lives*). When it lies in another directory than the session's, ask whether to
@@ -134,10 +138,16 @@ directory the session runs in, excluded from git through `.git/info/exclude`, ne
   the file, and its status line's time is the time of that message. *(2026-11-30: ten
   merges in 25 minutes were reported in chat only, and the user found the file at the
   state before them.)*
+- **Keep only what is still to do in *Open ends***, and write each entry as the remaining
+  action plus the context needed for it, without the history. Check every entry at each
+  rewrite ([`references/sweep-file.md`](references/sweep-file.md), *What earns an open end*).
+- **A forge swept in the cloud has a scheduled task**: check at every sweep that it exists and
+  that its prompt is current ([`references/sweep-page.md`](references/sweep-page.md), *The
+  scheduled sweep*).
 - **It is settled** when its *Open ends* section is empty and nothing waits for the user or
   is still in progress; say so in its status line.
 
-Location, template, the README index, numbering of open ends and user notes, and archiving:
+Location, template, the README index, what earns an open end, its numbering, user notes, and archiving:
 [`references/sweep-file.md`](references/sweep-file.md).
 
 ## 0. Pick the forge and set up its CLI
@@ -700,6 +710,8 @@ decisions are open ends in the file, not questions in the message.
 | File | Holds |
 | --- | --- |
 | [`references/sweep-file.md`](references/sweep-file.md) | The sweep file: where it lives, when to write it, its template, the README index, open ends and user notes, archiving a week |
+| [`references/sweep-page.md`](references/sweep-page.md) | The page that replaces the sweep file in a cloud session: finding or creating it, its documents, the lock, open-end numbers, comments as notes, a new week, and what differs when the sweep runs in the cloud |
+| [`templates/sweep-page.html`](templates/sweep-page.html) | The page itself, published unchanged |
 | [`references/forges/index.md`](references/forges/index.md) | The verbs each forge file implements, with the per-forge routes side by side |
 | [`references/forges/gitlab.md`](references/forges/gitlab.md) | `glab`: Gmail discovery and the `--author` gotcha, approve and merge, pipeline and job verification, GraphQL for external statuses, `enabled: false` orphaned MRs and manual rebuilds |
 | [`references/forges/github.md`](references/forges/github.md) | `gh`: discovery by app author without Gmail, policy and dashboard reads, merge without an approval step, run verification, commit statuses |

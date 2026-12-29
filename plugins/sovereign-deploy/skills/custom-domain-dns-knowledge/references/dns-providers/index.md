@@ -17,13 +17,16 @@ Pick the file by the zone's nameservers (`dig +short NS example.com`).
 | --- | --- | --- | --- | --- | --- |
 | `*.ns.cloudflare.com` | Cloudflare | [`cloudflare.md`](cloudflare.md) | CNAME flattening | Per record; off for a target that terminates TLS itself | Email Routing, which forwards |
 | `ns1.dns-parking.com` / `ns2.dns-parking.com` | Hostinger | [`hostinger.md`](hostinger.md) | `ALIAS` | None | Hosted mailboxes |
+| `nsNN.ovh.net` / `dnsNN.ovh.net` | OVHcloud | [`ovhcloud.md`](ovhcloud.md) | **None**: move the DNS, or use `www` | None | Hosted mailboxes |
+| `kiki.bunny.net` / `coco.bunny.net` | Bunny DNS | [`bunny-dns.md`](bunny-dns.md) | `PullZone` or `FLATTEN` | Per record, off by default | None |
 
-Hostinger is also a registrar and a hosting vendor, which is the hazard of `SKILL.md`;
-its file has the worked incident.
+Hostinger and OVHcloud are also registrars and hosting vendors, which is the hazard of
+`SKILL.md`; Hostinger's file has the worked incident.
 
 ## What each file answers
 
-In this order, each under headings of its own:
+In this order, each under headings of its own (`ovhcloud.md` and `bunny-dns.md` use the
+headings of `hostinger.md`, slightly adapted):
 
 | Question | In `cloudflare.md` | In `hostinger.md` |
 | --- | --- | --- |

@@ -74,6 +74,10 @@ the next apply, so a value meant for this computer alone goes into
 - **`CLAUDE.md`, joining:** compare this computer's file with the preview of step 4. Move rules
   only it has into the template, behind
   `{{ if eq .chezmoi.hostname "<hostname>" -}}` when they hold there only.
+- **`README.md`, new repository:** the script writes it from the template. In its `user-data/`
+  table, replace the `<topic>/` row with one row per folder the checkout has there, saying
+  what the folder holds; keep the row while there is none. Leave the rest as it is, so that
+  every `claude-config` repository reads the same.
 - **Plugin settings:** the script copies each `~/.claude/<plugin>.local.json` whole to
   `plugin-settings/<hostname>/<plugin>.json`, and names each older `<plugin>.local.md`, whose
   front matter you write there as JSON. Move keys that hold everywhere into

@@ -4,17 +4,17 @@ description: >-
   Adds a working contact form to a static site hosted on bunny.net, with no server: a
   standalone Bunny Edge Script that validates the form POST, filters naive bots, and
   relays it as one plain-text mail through a transactional-mail provider's HTTPS API
-  (Lettermint by default, Brevo built in, others added as one adapter). Scaffolds the
-  script from a tested template, prepares the provider and sending domain, creates the
-  Edge Script with the provider credential as a secret, gives it a custom hostname,
-  deploys it from GitHub Actions with a script-scoped deploy key, wires the form, and
-  verifies refusals, spam drops and a real delivery. Use when a static site on Bunny
+  (Lettermint by default, Brevo built in, others added as one adapter) or through a
+  mailbox the site's owner already has, by SMTP. Scaffolds the
+  script from a tested template, prepares the mail side, creates and deploys the script
+  through bunny-edge-script-deployment, wires the form, and verifies refusals, spam drops and a real delivery. Use when a static site on Bunny
   (or headed there) needs a contact form, or when replacing a server-side form
   endpoint with an edge one.
 allowed-tools: ["Bash", "Read", "Edit", "Write", "Grep", "Glob"]
 metadata:
   requires: >-
     bunny-knowledge
+    bunny-edge-script-deployment
     transactional-email-knowledge
     custom-domain-dns-knowledge
 ---
@@ -27,12 +27,15 @@ Load the shared knowledge before proceeding:
 
 ```text
 read: skills/bunny-knowledge/SKILL.md
+read: skills/bunny-edge-script-deployment/SKILL.md
 read: skills/transactional-email-knowledge/SKILL.md
 read: skills/transactional-email-knowledge/references/email-providers/index.md
 read: skills/transactional-email-knowledge/references/email-providers/<provider>.md
 ```
 
 Use `bunny-knowledge` for the CLI, credentials and the Git Bash traps,
+`bunny-edge-script-deployment` for everything about the script that is not specific to a
+contact form (facts, creation, secrets, hostname, workflow, Shield, logs),
 `transactional-email-knowledge` for sender authentication and deliverability, and
 the chosen provider's note for its credential, domain verification, account gates
 and its **HTTPS send API** section. `<provider>` is `lettermint` unless Phase 0
@@ -48,6 +51,39 @@ Script secret it reads.
 | --- | --- | --- | --- |
 | `lettermint` *(default)* | `LETTERMINT_API_TOKEN` | Project API token — the same one SMTP uses | [`lettermint.md`](../transactional-email-knowledge/references/email-providers/lettermint.md) §6 |
 | `brevo` | `BREVO_API_KEY` | v3 **API key**, not the SMTP key; broader than sending | [`brevo.md`](../transactional-email-knowledge/references/email-providers/brevo.md) §6 |
+| `smtp` | `SMTP_PASSWORD` | Password of a mailbox at the owner's mail host | *Own mailbox or mail provider?* below |
+
+### Own mailbox or mail provider?
+
+If the owner's domain already has a mailbox, `smtp` is the smaller design: no new account,
+no new processor in the privacy policy, and no DNS change, because the mail host is
+already in the SPF and DKIM records. A provider is the better choice for volume, delivery
+statistics, or a mail host without SMTP over TLS on port 465.
+
+Rules for `smtp`:
+
+- **Give the relay a mailbox of its own**, e.g. `website@<domain>`. Its password opens the
+  whole mailbox, and a mail host that sees spam blocks the mailbox that sent it. With the
+  owner's main mailbox, both would hit their daily mail.
+- **`FROM` is that mailbox**, since it is also the login. An alias does not work here.
+- **Inquiries do not arrive in the sender mailbox, and that is intended.** They go to the
+  recipient in `ORIGINS`, where the owner already reads mail. The sender mailbox stays
+  empty apart from delivery errors. Tell the owner before the first test, or they look
+  for the test mail in the wrong inbox.
+- **The recipient can be an alias**; the mail then lands in the mailbox behind it.
+
+Recommended defaults: sender mailbox `website@<domain>`, recipient `contact@<domain>` as an
+alias of the owner's main mailbox. The alias lets inquiries move to another person later
+without touching the relay. An existing alias such as `info@` or the main address itself
+works too. Check that the alias exists before the first test: the mail host may accept a
+mail to an unknown address and only return an error to the sender mailbox.
+
+Also for `smtp`:
+
+- **Port 465 only** (TLS from the first byte). `node:tls` works in Edge Scripts, and
+  Bunny's edge reaches port 465. *(Verified 2026-12-28 against OVHcloud,
+  `smtp.mail.ovh.net`.)* The adapter has no STARTTLS for port 587.
+- Check that the host's plan includes SMTP and what a further mailbox costs.
 
 **Adding a provider** — Scaleway TEM, Mailjet, or any other with an HTTPS send
 API — takes three steps:
@@ -64,13 +100,13 @@ provider outside US jurisdiction. Bunny's own send-email examples use Resend and
 SendGrid, both US.
 
 > [!IMPORTANT]
-> **Unexercised.** The template has been run only under Node 24 with the Bunny SDK and
-> the provider APIs stubbed (2026-10-23), once per built-in adapter: origin refusal, preflight, validation, honeypot,
-> too-fast drop, missing token, upstream failure and the per-IP limit all behaved as
-> specified. **It has never run on Bunny's edge**, and the GitHub workflow has never
-> run at all. The claims marked *unverified* below come from Bunny's docs and the
-> `BunnyWay/actions` source, not from a deployment. Expect the first site to surface
-> something; fix it in the template, record it here, and promote the markers.
+> **Exercised on one site (2026-12-28), with `MAIL_PROVIDER = "smtp"`.** Script creation,
+> the first publish from GitHub Actions with the deploy key, refusals, preflight,
+> validation, the honeypot, delivery, Reply-To, the preview mark, accents and the logs all
+> behaved as specified. On 2026-12-29 the site's own form followed, in a browser, through
+> `forms.<domain>` and to a recipient alias: delivered, accents intact, no cookie and no
+> third-party request. The Lettermint and Brevo adapters have only run under Node with
+> their APIs stubbed (2026-10-23). Claims still marked *unverified* come from Bunny's docs.
 
 ---
 
@@ -93,8 +129,8 @@ logic as a Next.js route on a Hostinger Web App. What changed in the port:
 | Concern | Server version | Edge version |
 | --- | --- | --- |
 | Allowed origins | Per deployment stage, hardcoded | One map in the file: **origin → stage + recipient**, so one script serves live and preview |
-| Client IP | Rightmost `X-Forwarded-For` entry | `X-Real-IP`, which Bunny overwrites on every request |
-| Rate limit | In memory, one process — exact | In memory per isolate — **best effort only**; the real limit is a Shield rule (Phase 5) |
+| Client IP | Rightmost `X-Forwarded-For` entry | `request.bunny.clientIp`, then `X-Real-IP`, which Bunny overwrites on every request |
+| Rate limit | In memory, one process — exact | In memory per isolate — **best effort only**; Phase 5 weighs a Shield rule |
 | Validation | zod | Hand-written against a declarative `FIELDS` list — no dependency, no bundler |
 | Mail provider | Lettermint or the Hostinger Mail API, chosen by which token is set | One adapter per provider, chosen explicitly by `MAIL_PROVIDER` |
 | Request without `Origin` | Allowed (curl, health checks) | **Refused** — the recipient is keyed by origin, so it has nowhere to go |
@@ -105,29 +141,11 @@ value, never add storage or another third-party call, never widen the origin lis
 to a wildcard. The second and third are what keep the privacy policy short — see
 Phase 8.
 
-**What this skill does not do:** deploy the site itself (`bunny-deployment`),
+**What this skill does not do:** explain Edge Scripts (`bunny-edge-script-deployment`),
+deploy the site itself (`bunny-deployment`),
 attach the site's domain (`bunny-custom-domain`), or build the form's UI. It
 defines the form's **wire contract** (Phase 7) and points at a reference
 implementation.
-
-### Facts about Edge Scripts this skill relies on
-
-| Fact | Source |
-| --- | --- |
-| Entry point is `BunnySDK.net.http.serve(handler)`; the handler gets a standard `Request` and returns a `Response` | Bunny docs, standalone overview |
-| Env vars and secrets are both read with `process.env.X` (`node:process`) or `Deno.env.get("X")`; they share one namespace; a **secret cannot be read back** once saved | Bunny docs |
-| `request.bunny.clientIp` is the visitor IP, or `null` when unknown; documented for standalone scripts since 2026-12-08 | Bunny docs, `request.bunny` |
-| `X-Real-IP` is the visitor IP; a visitor-sent `X-Real-IP` / `X-Forwarded-For` is replaced | Bunny docs, request headers to origin — documented for origin pulls; *unverified* that a standalone script sees the same header |
-| Limits: 30 s CPU per request, 128 MB, 50 subrequests, 10 MB script, 500 ms startup | Bunny docs, limits |
-| Price: $0.20 per million requests + $0.02 per 1000 s CPU; minimum $0.22/month once used | Bunny docs, pricing |
-| `BunnyWay/actions/deploy-script` uploads the file **verbatim** (no bundling) via `POST /compute/script/<id>/code`, then publishes | Action source at `deploy-script_0.5.1` |
-| That action accepts a **deploy key** (`DeploymentKey` header) scoped to one script, an account API key, or GitHub OIDC | Same source |
-| A standalone script gets its own pull zone and `*.b-cdn.net` hostname from `bunny scripts create` | `bunny-cli` agent skill, `scripts.md` |
-
-This skill's CI uses the deploy key rather than an API key because it can publish this
-one script and nothing else. A scoped API key can be limited to the script too, but
-`EdgeScript.Update` also reaches the script's secrets, and it expires (see
-**Credentials** in `bunny-knowledge`).
 
 ---
 
@@ -156,15 +174,17 @@ Collect, and confirm with the user before writing anything:
 1. **Origins and stages.** Every origin that will post the form, each marked `live`
    or `preview`. Scheme + host, no trailing slash, exactly as a browser sends it.
    Live is usually `https://<domain>` and `https://www.<domain>`.
-2. **Recipient per stage.** Where live mail goes (the inbox that becomes the
-   retention policy), and where preview mail goes. Preview mail is subject-marked
+2. **Recipient per stage.** Where live mail goes, by default the alias `contact@<domain>`
+   (the inbox behind it becomes the retention policy), and where preview mail goes. Preview mail is subject-marked
    `[PREVIEW]` either way; sending it to a different inbox keeps tests out of the
    real one entirely.
-3. **Mail provider** — `lettermint` unless the owner already sends through
+3. **Mail provider** — first settle *Own mailbox or mail provider?* above with the
+   owner. If a provider: `lettermint` unless the owner already sends through
    another provider in the table under **Mail providers**, or wants one that is
    not there yet. In that case add its adapter first.
 4. **`From` address** — on a domain the provider will authenticate, e.g.
-   `<Brand> <no-reply@<domain>>`. No mailbox needs to exist behind it.
+   `<Brand> <no-reply@<domain>>`. No mailbox needs to exist behind it, except
+   with `smtp`, where it is the relay's own mailbox.
 5. **Relay hostname** — recommend `forms.<domain>`. The `*.b-cdn.net` host works,
    but a custom name survives moving the script to another account, and reads as
    the site's own in the privacy policy and in DevTools.
@@ -174,6 +194,9 @@ Collect, and confirm with the user before writing anything:
    the mail's language (the template's `TEXT` block and labels are English).
 
 ### Phase 1 — Prepare the mail provider
+
+With `smtp`, create the mailbox with a long random password, keep that for Phase 3, set
+`SMTP.host` in Phase 2, and skip the rest of this phase.
 
 Work in the site owner's account. The provider note has the clicks. What every
 provider needs:
@@ -213,95 +236,69 @@ block** at the top: `SITE_NAME`, `MAIL_PROVIDER`, `FROM`, `ORIGINS`, `FIELDS`, t
 Everything below the "generic" marker is shared across sites. A fix there belongs
 in this skill's template first, then in each site.
 
-Keep it **one file with URL imports**. The deploy action uploads it verbatim.
-A bare `npm` specifier or a second local module fails only once deployed.
+Keep it one file, as Phase 1 of `bunny-edge-script-deployment` explains, and copy that
+skill's `bunny-sdk.d.ts` next to it for type checking.
 
 ### Phase 3 — Create the Edge Script and its secret
 
-```bash
-bunny scripts create <product>-contact-relay --type standalone --no-link --output json
-```
-
-Record the **script ID**, the **linked pull zone ID** and the `*.b-cdn.net`
-hostname (`bunny scripts show <id>`).
-
-Set the provider credential as a **secret** (encrypted, not readable back), never
-as a plain variable. Do not pass the value as an argument: that puts it in shell history and
-in the transcript. Either the user enters it in the dashboard (Edge Scripting →
-script → Env Configuration → Environment Secrets), or runs the interactive form
-themselves:
-
-```bash
-bunny scripts env set --id <script-id> --secret     # prompts for name and value
-```
-
-Name it exactly as the adapter declares it: `LETTERMINT_API_TOKEN` or
-`BREVO_API_KEY` (table under **Mail providers**). `bunny scripts env set`
-uppercases names, but the dashboard may not. For Lettermint, set
-`LETTERMINT_ROUTE` as a plain variable only if the project defines more than one
-route.
-
-Then fetch the script's **deploy key** for CI: dashboard → script → Deployments →
-Settings. The CLI has no command for it.
+Follow Phase 2 of `bunny-edge-script-deployment`, with the name `<product>-contact-relay`.
+The secret is the one the adapter declares: `LETTERMINT_API_TOKEN`, `BREVO_API_KEY` or
+`SMTP_PASSWORD` (table under **Mail providers**). For Lettermint, set `LETTERMINT_ROUTE` as
+a plain variable only if the project defines more than one route.
 
 ### Phase 4 — Give it the relay hostname
 
-```bash
-bunny scripts domains add forms.<domain> <script-id> --wait
-```
+Follow Phase 3 of `bunny-edge-script-deployment`, with `forms.<domain>`.
 
-It prints the `CNAME` to create; `--wait` issues the certificate once DNS
-resolves. `forms.` is an ordinary subdomain, so the apex problem from
-`bunny-custom-domain` does not arise. Do read `custom-domain-dns-knowledge` before
-writing to a DNS zone that a hosting vendor also manages.
+### Phase 5 — Decide on a rate limit at the edge (Shield)
 
-### Phase 5 — Rate limit at the edge (Shield)
+The in-script limiter only catches a burst that keeps hitting one isolate. Shield counts
+globally, but **leave it off for a contact form**: it can set cookies, and its JavaScript
+challenge gives a real visitor the error state, because the form posts with `fetch`.
+Details and the options of a rule: Phase 5 of `bunny-edge-script-deployment`.
 
-The in-script limiter only catches a burst that keeps hitting one isolate. A
-spammer spread across PoPs or isolates will get past it. Add a **Shield
-rate-limit rule** on the relay's pull zone (dashboard → Shield → the zone →
-Rate limiting). Shield aggregates its counter globally, with a propagation delay
-of a few seconds.
-
-- Match the relay's path, `POST` only if the rule engine offers a method condition
-- A budget in the spirit of the template's 5 per 10 minutes per IP, using
-  whatever window the rule form actually offers
-- Action: block
-
-*Unverified:* which Shield plan the zone needs. The docs require the Advanced
-plan only beyond 2 rate-limit rules, and this relay needs one. Also unverified:
-whether the timeframes on offer reach 10 minutes. Record both once seen.
-
-Do **not** substitute a Bunny Database counter. Storing visitor IPs is storing
-personal data, which breaks rule 3 and adds a retention statement to the privacy
-policy.
+Without Shield, the honeypot, the minimum fill time, the in-script limit and the fixed
+recipient remain. Nobody can use the relay to mail third parties; the leftover risk is a
+flooded inbox, or a mail host that blocks the relay's mailbox. Record the decision, and
+revisit it when spam arrives.
 
 ### Phase 6 — Deploy from GitHub Actions
 
-Copy [templates/deploy-contact-relay.yml](templates/deploy-contact-relay.yml) to
-`.github/workflows/deploy-contact-relay.yml`. It triggers only on changes to the
-relay or the workflow, so content edits to the site do not redeploy the relay.
-It also refuses a file that still carries the template's `example.com`
-placeholders.
+Follow Phase 4 of `bunny-edge-script-deployment`, with `<purpose>` = `contact-relay` and
+`<PREFIX>` = `BUNNY_RELAY`. Add one variable, `BUNNY_RELAY_LIVE_ORIGIN`
+(`https://<domain>`, a key in `ORIGINS`), and make two changes to the workflow.
 
-| Name | Kind | Value |
-| --- | --- | --- |
-| `BUNNY_RELAY_DEPLOY_KEY` | Secret | Deploy key from Phase 3 |
-| `BUNNY_RELAY_SCRIPT_ID` | Variable | Script ID |
-| `CONTACT_RELAY_URL` | Variable | `https://forms.<domain>/` — for the smoke test |
-| `CONTACT_RELAY_LIVE_ORIGIN` | Variable | `https://<domain>` — must be a key in `ORIGINS` |
+Before *Deploy and publish*, refuse the template's placeholders. A relay deployed with them
+answers `403` to every real visitor, and the job would still be green:
 
-```bash
-gh secret set BUNNY_RELAY_DEPLOY_KEY          # prompts; never pass it with --body
-gh variable set BUNNY_RELAY_SCRIPT_ID --body <script-id>
-gh variable set CONTACT_RELAY_URL --body https://forms.<domain>/
-gh variable set CONTACT_RELAY_LIVE_ORIGIN --body https://<domain>
+```yaml
+      - name: Refuse an unconfigured relay
+        run: |
+          if grep -qE '"https://(www\.)?example\.com"|no-reply@example\.com' edge/contact-relay.ts; then
+            echo "::error::edge/contact-relay.ts still carries example.com placeholders"
+            exit 1
+          fi
 ```
 
-> [!CAUTION]
-> **Let the workflow make the first publish**, for the reason `bunny-deployment`
-> Phase 6 gives: a hand deploy (`bunny scripts deploy`) makes a broken pipeline
-> look fine. Push to `main` and watch the run.
+Replace the smoke test. A foreign origin is refused and an allowed one accepted; no mail is
+sent:
+
+```yaml
+      - name: Smoke test
+        env:
+          RELAY_URL: ${{ vars.BUNNY_RELAY_URL }}
+          LIVE_ORIGIN: ${{ vars.BUNNY_RELAY_LIVE_ORIGIN }}
+        run: |
+          test -n "$RELAY_URL" && test -n "$LIVE_ORIGIN" || { echo "smoke test variables are missing"; exit 1; }
+          sleep 10 # the publish needs a moment to reach the edge
+          bad=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://not-allowed.invalid' "$RELAY_URL")
+          pre=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $LIVE_ORIGIN" "$RELAY_URL")
+          echo "refused origin: $bad (want 403), preflight: $pre (want 204)"
+          test "$bad" = 403 && test "$pre" = 204
+```
+
+A relay set up before this split may use `CONTACT_RELAY_URL` and
+`CONTACT_RELAY_LIVE_ORIGIN`; there is no need to rename them.
 
 ### Phase 7 — Wire the form
 
@@ -313,8 +310,26 @@ Point the form at the relay URL. The contract it must honor:
 | Fields | The `FIELDS` names, plus `consent` (checkbox; FormData sends `"on"`) |
 | `website` | Honeypot: present in the HTML, hidden by CSS and `aria-hidden`, `tabindex="-1"`, `autocomplete="off"` |
 | `elapsedMs` | **Added in JavaScript at submit time**, never in the HTML: `Date.now()` at submit minus a timestamp taken **on mount**, not at render. A prerendered page's render time is the build's |
-| `policyVersion` | Optional: the privacy policy's "last updated" value, so the mail records which version was acknowledged |
+| `policyVersion` | Hidden input with the date and language of the privacy policy shown, e.g. `December 28, 2026 (en)`; see below. Without it the relay still sends, and the mail says "Policy version: not sent" |
 | Outcome | `res.ok` → success state. Anything else, including a network error → error state **with a `mailto:` fallback**. Never show success on a non-2xx |
+
+**Read `policyVersion` from the policy itself, at build time**, and fail the build if the
+date is missing. A second copy in the config falls behind the first time somebody edits the
+policy. Include the language, since each language is a text of its own. In Astro, with the
+date in the policy's first line:
+
+```ts
+const date = policyBody.match(/^(?:Last updated|Dernière mise à jour)\s*:\s*(.+?)\.?\s*$/m)?.[1];
+if (!date) throw new Error(`The ${locale} privacy policy needs its "last updated" line`);
+const policyVersion = `${date} (${locale})`;
+```
+
+```html
+<input type="hidden" name="policyVersion" value={policyVersion} />
+```
+
+`FormData` picks the field up by itself, so the submit script needs no change. *(Built and
+checked against a local stand-in for the relay, 2026-12-29.)*
 
 The reference implementation is the `ContactSection.tsx` client component of the
 site this was ported from, with the
@@ -324,17 +339,20 @@ build can point elsewhere if it ever needs to.
 
 ### Phase 8 — Legal pages
 
-The relay adds two processors to the site's privacy policy: **bunny.net**
+The relay involves two processors that the privacy policy must name: **bunny.net**
 (BunnyWay d.o.o., Slovenia — which already hosts the site) and the **mail
-provider** (Lettermint: Netherlands; Brevo: France). It changes nothing else, and
+provider** (Lettermint: Netherlands; Brevo: France). With `smtp`, the second one is the
+mail host, which the policy usually names already. It changes nothing else, and
 that is the payoff of the four rules:
 
 - **No cookies, no third-party request from the browser.** The form posts to the
   site's own subdomain; the provider is called server-side. A "no cookies, no
   consent banner" statement stays true.
-- **Retention is the inbox's.** The relay keeps nothing; Bunny's script logs carry
-  outcomes and IPs, never content. Check the log retention in the dashboard and
-  state it if the policy enumerates logs.
+- **Retention is the inbox's.** The relay keeps nothing. Its log lines carry outcomes
+  only, no content and no IP address, because Bunny does not document how long it keeps
+  script logs. The in-script limiter holds the IP in memory for its window; say so.
+- **The relay's pull zone writes access logs too.** Check its settings as for the site
+  (**Access logs** in `bunny-knowledge`).
 - **Consent record.** The mail itself carries the acknowledgement, the server-side
   timestamp and the policy version.
 
@@ -362,13 +380,20 @@ c -X POST -H "Origin: $O" -F name=Probe -F email=<you> -F message='relay check' 
   -F consent=on -F elapsedMs=5000 "$R"                        # 200 — mail arrives
 ```
 
+> [!NOTE]
+> **Test accents with a browser-like client, not with `curl` in Git Bash.** On Windows,
+> `curl -F` sent `äö` as `e4 f6` (Windows-1252) instead of UTF-8, and the mail showed `�`.
+> That looks like a relay bug and is none. Use Node's `fetch` with `FormData`, or the
+> form itself. *(2026-12-28.)*
+
 Then confirm in the received mail: the subject has no `[PREVIEW]` marker for a
 live origin, **Reply-To** is the submitted address, and the consent block carries
 the timestamp. Check the script's logs in the dashboard. They must show
 `relayed stage=live`, `honeypot filled`, and **no submitted value anywhere**.
 
 Finally, submit once through the real form in a browser, from each origin in
-`ORIGINS`.
+`ORIGINS`. That mail must name the policy version; "not sent" there means the hidden
+field is missing from the form.
 
 ---
 
@@ -381,8 +406,8 @@ Stop and report when all hold:
 - Invalid payload `400` naming fields only
 - Honeypot submission `200` and no mail
 - Real submission `200`, mail delivered, Reply-To correct, preview marked when sent from a preview origin
-- Logs contain outcomes and IPs only
-- Shield rule in place (or its absence recorded as an open item with the reason)
+- Logs contain outcomes only
+- The decision on Shield is recorded with its reason
 - The privacy policy names both processors
 
 Stop and ask if: the provider's account gate is still pending, e.g. Lettermint team verification (sends will 502
@@ -393,19 +418,18 @@ to change; or a Shield plan upgrade would be needed.
 
 ## Known Gotchas
 
-Anticipated from the docs and the port, not yet observed on Bunny. Promote or
-correct each one on first contact.
+Those of any Edge Script are in `bunny-edge-script-deployment`. The ones here are mostly
+anticipated from the docs and the port. Rows with a date were observed; promote or correct
+the others on first contact.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Every visitor gets the error state; script returns `502` | The provider refuses the send: account gate pending (Lettermint: `550 … not in team`) or `From` domain unauthenticated. The log line names provider and HTTP status | Clear the gate and the domain per the provider note; test with an allowed address meanwhile |
+| Accented letters arrive as `�` in a test mail | The test client sent Windows-1252, not UTF-8 *(2026-12-28)* | Test with Node's `fetch` or the form; see Phase 9 |
+| `502`, log line `SMTP AUTH: code 535` | Wrong mailbox password, or `FROM` is an alias instead of the mailbox | Set `SMTP_PASSWORD` again; `FROM` has to be the mailbox itself |
 | `503 mail_not_configured` | Secret missing, or named differently (dashboard does not uppercase) | Set the adapter's secret (`LETTERMINT_API_TOKEN`, `BREVO_API_KEY`) under its exact name |
 | `502`, provider log shows `401` on Brevo | The **SMTP key** was stored where the **API key** belongs | Create a v3 API key (SMTP & API → API Keys), store it as `BREVO_API_KEY` |
 | Form fails in the browser, curl works | Origin string mismatch — trailing slash, `http`, or `www` missing from `ORIGINS` | Copy the `Origin` header from DevTools into `ORIGINS` |
-| Script fails at startup after deploy | A bare import specifier or a second local file — the action does not bundle | Single file, URL imports only |
-| Workflow green, relay still old | Deployed with `--skip-publish`, or a different script ID | Check `bunny scripts deployments list <id>` |
 | Workflow fails on the placeholder check | `ORIGINS` / `FROM` still `example.com` | Fill Phase 0 values into the config block |
-| Rate limit never triggers | Requests spread across isolates and PoPs | Expected — that is what the Shield rule is for |
-| Rate limit counts everyone as one client | `X-Real-IP` absent for standalone scripts (unverified) | Read the address from `request.bunny?.clientIp` first in the template, with the header as fallback |
-| Preflight answer cached with the wrong origin | A cache rule on the script's pull zone overriding `no-store` | Leave the relay's pull zone with no cache overrides |
+| Rate limit never triggers | Requests spread across isolates and PoPs | Expected; Phase 5 weighs a Shield rule |
 | Mail "delivered" but not in the inbox | Recipient-side filtering | `transactional-email-knowledge` → *Deliverability* |

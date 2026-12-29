@@ -19,7 +19,7 @@ rather than restated per target.
 
 How one provider behaves, whatever serves the site, is one file per provider,
 listed in [`references/dns-providers/index.md`](references/dns-providers/index.md):
-Cloudflare and Hostinger today. A provider file holds nothing of one hosting
+Cloudflare, Hostinger, OVHcloud and Bunny DNS today. A provider file holds nothing of one hosting
 target's steps; those stay in that target's skill, which links the file.
 
 ---
@@ -105,6 +105,49 @@ Practical consequences:
 
 Worked incident, with the provider specifics and the exact reproduction:
 [`references/dns-providers/hostinger.md`](references/dns-providers/hostinger.md).
+
+## Moving a zone to another DNS host
+
+Sometimes the apex forces the move: the current host offers neither flattening nor
+`ALIAS`. Registration and mailboxes can stay where they are; only the nameservers change.
+
+- **Take the record list from the old host's control panel** (zone export or text view).
+  DNS cannot be asked for all names of a zone, so a scan by the new host, or your own
+  lookups, finds only the names someone thought of. **DKIM selectors are the usual loss**,
+  and the loss is quiet: mail still arrives, while outgoing mail loses its signature and,
+  under a DMARC policy of `quarantine` or `reject`, may end up in spam. *(Seen
+  2026-12-28: a scan took over 7 of 9 records and missed both DKIM `CNAME`s.)*
+- **Compare old and new before switching**, by asking each side's nameserver directly for
+  every record: `nslookup -type=<type> <name> <nameserver>`.
+- **Switch DNSSEC off first** if the registry holds a `DS` record. DNSSEC signs a zone's
+  answers so that a resolver can detect forged ones. The `DS` (delegation signer) record is
+  the fingerprint of the zone's signing key. It sits at the registry, not in the zone, and
+  is entered through the registrar. While it exists, validating resolvers accept only
+  answers signed with that key, so it must always match the nameservers in use. Wait until
+  the record is gone, then for its TTL as well (one day for `.com`), and only then change
+  the nameservers. Otherwise validating resolvers answer `SERVFAIL`, and website and mail
+  are unreachable for everyone behind them.
+- **Wait again before entering the new host's `DS` record**: as long as the registry's `NS`
+  records may be cached, two days for `.com`. A resolver that still asks the old
+  nameservers gets unsigned answers, and with a `DS` record in place it rejects them:
+  `SERVFAIL` again, this time after a switch that looked finished. The registry and the
+  large public resolvers showing the new nameservers does not shorten the wait; other
+  resolvers may have cached the old ones minutes before the switch.
+- **Do not check for DNSSEC with `nslookup` on Windows.** It does not know the type `DS`
+  (`unknown query type: DS`, easily lost when stderr is discarded), looks up `A` instead,
+  and the result reads like "no DS record". *(Seen 2026-12-28.)* Use
+  `dig +short DS example.com`, or without `dig`:
+
+  ```bash
+  curl -s "https://dns.google/resolve?name=example.com&type=DS"   # an "Answer" = DNSSEC is on
+  ```
+
+- **Do not run both hosts' nameservers side by side** to split the records, mail here and
+  website there. A resolver asks any one of the listed nameservers and takes its answer as
+  final, so every nameserver has to hold the complete zone.
+- **Keep the old zone** until the new one has served for a few days: it is the way back.
+- **Afterwards, the old host's automation no longer reaches the live zone.** If it still
+  hosts the mail, its record changes have to be copied by hand.
 
 ## Verification that catches this
 
